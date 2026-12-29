@@ -1,0 +1,72 @@
+# mc-control
+
+`mcc` lets programs, and above all coding agents, play Minecraft and see it: a real 26.4.1 client that runs in the background on macOS, takes commands from a shell or Python, and draws only when somebody wants a picture. It is made for developing servers, on the computer they run on.
+
+```sh
+mcc start
+mcc join 25565 --as Alice
+mcc walk-to 1.5 0.5
+mcc use --at 3.5 64.5 -1.5
+mcc wait screen Chest
+mcc inventory
+mcc screenshot chest.png
+mcc quit
+```
+
+## Install
+
+It needs:
+
+- macOS, [uv](https://docs.astral.sh/uv/), and JDK 25 in `/Library/Java/JavaVirtualMachines/jdk-25.jdk`
+- the [Modrinth app](https://modrinth.com/app), in which an instance of Minecraft 26.4.1 with the Fabric loader of `python/src/mccontrol/files/modrinth.index.json` was started once. mc-control reads the game files that the app has downloaded, and leaves its instances and accounts alone.
+- ffmpeg, only for `mcc film`
+
+```sh
+python3 mod/build.py                   # the mod, which isn't in git
+uv tool install --editable python      # the mcc command
+ln -s "$PWD/skill/mc-control" ~/.claude/skills/mc-control     # for Claude Code
+```
+
+The build downloads the other mods. Games, their logs and mods are in `~/Library/Application Support/mc-control`.
+
+## A short tour
+
+`mcc --help` lists the commands and `mcc COMMAND --help` explains one. In Python they are functions of the same names: `import mccontrol as mcc; mcc.walk_to(1.5, 0.5, sprint=True)`.
+
+**Act.** `walk-to` walks straight to a place. `look-at`, `use` and `attack` aim at a point and click. `move` holds any inputs, `click-slot` and `click` use menus.
+
+**Read.** `state`, `chat`, `target`, `entities` and `inventory` answer in JSON, with the texts and items of displays and the lore of items.
+
+**Wait.** `mcc wait chat "you won"`, `wait screen Shop`, `wait near 0 64 0` end in the tick in which it is so.
+
+**Do it in one go.** `mcc run steps.txt` does one command per line, back to back in the game's ticks.
+
+**See.** `screenshot` waits until the world is drawn. `around` puts all six directions into one picture, without turning the player's head. `sheet` shows what happens over some ticks as small pictures on one, `film` as an MP4:
+
+```sh
+mcc sheet door.png --every 5 --during steps.txt
+```
+
+**Together.** One game holds several accounts at once: `mcc join 25565 --as Bob`, and then `--as` with each command. They play at the same time and see each other.
+
+## How it works
+
+`mod/` is a Fabric mod that takes requests over a Unix socket which only your user can open. It gives each account a turn in every round of the game's loop, and leaves out drawing in all rounds that no picture needs. `python/` has the `mcc` command, starts the game and holds the list of mods it runs with. `skill/` tells agents how to work with it.
+
+## Work on it
+
+```sh
+python3 mod/build.py                   # after each change in mod/; start the game again after it
+cd python && uv run pytest && ruff check
+```
+
+`mod/build.py` compiles with plain javac against the game and mods that are there. Set `JDK25` for a JDK in another place.
+
+## Limits
+
+- Only Minecraft 26.4.1, and only on macOS.
+- Only servers on this computer that let offline players in. An account that a server sends elsewhere does nothing more there.
+- `walk-to` finds no path.
+- The accounts of a game share one set of resource packs, and one set of tags for blocks and items. Use another game (`--game NAME`) for a server that differs.
+- One account is drawn at a time: while one is filmed, pictures of the others wait.
+- A game takes 2 to 2.5 GB of memory.
