@@ -81,6 +81,21 @@
       "fileSize": 926695
     },
     {
+      "path": "mods/NoChatReports-FABRIC-MC26.4-v2.22.0.jar",
+      "hashes": {
+        "sha1": "e736082a96763d4b241b235fac30f0a1c9aa5181",
+        "sha512": "f19cc8a6bad6b508d8880ac385b3f04b60ef166b93757f8caafbe5bb111c29da251f0c760de91399ee9aa6c1106740ddd276410435e47898b8eb8bd833ad42a4"
+      },
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/qQyHxfxd/versions/WLLkkqgS/NoChatReports-FABRIC-MC26.4-v2.22.0.jar"
+      ],
+      "fileSize": 225986
+    },
+    {
       "path": "mods/sodium-fabric-0.9.4+mc26.4.jar",
       "hashes": {
         "sha1": "db5d21e783f2cf8d8beaaca2e4e41acf39368463",
