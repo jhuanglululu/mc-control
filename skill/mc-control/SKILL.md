@@ -93,7 +93,7 @@ mcc entities --as Alice --kind player                                 # she sees
 ```
 
 - The game draws one account at a time. Changing to another one can cost a second, so take the pictures of one account together. While one is filmed, pictures of the others wait until the film is over; everything else goes on.
-- All accounts in a game share one set of resource packs. For servers with different packs, start a second game with `--game`. A game takes 2 to 2.5 GB of memory; more accounts cost far less.
+- All accounts in a game share one set of resource packs. For servers with different packs, start a second game with `--game`. A game takes 1.5 to 2 GB of memory; more accounts cost far less.
 
 ## When you are done
 

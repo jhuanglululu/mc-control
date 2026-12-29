@@ -69,4 +69,4 @@ cd python && uv run pytest && ruff check
 - `walk-to` finds no path.
 - The accounts of a game share one set of resource packs, and one set of tags for blocks and items. Use another game (`--game NAME`) for a server that differs.
 - One account is drawn at a time: while one is filmed, pictures of the others wait.
-- A game takes 2 to 2.5 GB of memory.
+- A game takes 1.5 to 2 GB of memory.

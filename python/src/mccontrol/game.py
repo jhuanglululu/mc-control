@@ -97,6 +97,10 @@ def _java_command(name, width, height, memory, live):
         "-XstartOnFirstThread",
         f"-Xmx{memory}M",
         "-XX:+UseZGC",
+        # Starting takes much more memory than playing. Without these, Java keeps about 1 GB of it unused.
+        "-Xms64M",
+        f"-XX:SoftMaxHeapSize={min(memory, 768)}M",
+        "-XX:ZUncommitDelay=5",
         "-XX:+UseCompactObjectHeaders",
         "-XX:StackShadowPages=32",
         "--enable-native-access=ALL-UNNAMED",
