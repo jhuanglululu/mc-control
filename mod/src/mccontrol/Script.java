@@ -51,7 +51,13 @@ final class Script extends Doing {
                     + seconds
                     + " s. Give a longer --timeout. "
                     + session.situation()
+                    + operations.delay(session)
             );
+    }
+
+    @Override
+    void end(String why) {
+        fail(why);
     }
 
     @Override
@@ -78,7 +84,7 @@ final class Script extends Doing {
                 began = tick;
                 var request = step().getAsJsonObject("request");
                 request.addProperty("as", session.name);
-                var answer = operations.run(request);
+                var answer = operations.runStep(request);
                 if (answer instanceof CompletableFuture<?> later)
                     current = later;
                 else

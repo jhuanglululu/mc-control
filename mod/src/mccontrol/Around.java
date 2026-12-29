@@ -200,6 +200,12 @@ public final class Around {
         }
 
         @Override
+        void unsettle() {
+            super.unsettle();
+            ready = false;
+        }
+
+        @Override
         void before() {
             now = this;
             var renderer = session.mc.gameRenderer;

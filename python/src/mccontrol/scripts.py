@@ -40,8 +40,10 @@ def parse(script):
 
 
 def raise_failed(result, kept=""):
-    """Raise the error of the step that ended a script, with what the steps before it found."""
+    """Raise the error of what ended a script or a film early, with what the steps before it found."""
     if "failed" not in result:
+        if "ended" in result:
+            raise GameError(result["ended"] + kept)
         return result
     failed = result["failed"]
     message = f"line {failed['line']}, `{failed['step']}`, begun at tick {failed['tick']}, failed: {failed['error']}"

@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 /** Puts the parts together and passes them the game's events. */
 public final class Control implements ClientModInitializer {
     private static Drawing drawing;
-    private static Accounts players;
+    private static Accounts accounts;
 
     @Override
     public void onInitializeClient() {
@@ -19,10 +19,11 @@ public final class Control implements ClientModInitializer {
         if (path == null)
             return;
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
+            Seat.start(mc);
             var frames = new Drawing(mc);
-            var accounts = new Accounts(mc, frames);
-            var operations = new Operations(mc, accounts);
-            accounts.addTo(operations);
+            var players = new Accounts(mc, frames);
+            var operations = new Operations(mc, players);
+            players.addTo(operations);
             Moving.addTo(operations);
             Pictures.addTo(operations, frames);
             Screens.addTo(operations);
@@ -36,32 +37,35 @@ public final class Control implements ClientModInitializer {
             Around.addTo(operations, frames);
             Filming.addTo(operations, frames);
 
-            ClientTickEvents.START_CLIENT_TICK.register(_ -> accounts.startTick());
-            ClientTickEvents.END_CLIENT_TICK.register(_ -> accounts.endTick());
-            ClientChunkEvents.CHUNK_LOAD.register((level, _) -> accounts.chunkArrived(level));
+            ClientTickEvents.START_CLIENT_TICK.register(_ -> players.startTick());
+            ClientTickEvents.END_CLIENT_TICK.register(_ -> players.endTick());
+            ClientChunkEvents.CHUNK_LOAD.register((_, _) -> players.chunkArrived());
 
             var socket = new LocalSocket(java.nio.file.Path.of(path), operations);
             Thread.ofPlatform().daemon().name("mc-control").start(socket::listen);
             ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> socket.stop());
             drawing = frames;
-            players = accounts;
+            accounts = players;
         });
     }
 
-    /** Whether mcc started this game. */
-    public static boolean on() {
-        return drawing != null;
-    }
-
-    /** The account that the game holds right now is told something: "chat", "title", "subtitle" or "actionbar". */
+    /** The account that is there is told something: "chat", "title", "subtitle" or "actionbar". */
     public static void heard(String kind, Component text) {
-        var session = players == null ? null : players.current();
+        var session = accounts == null ? null : Accounts.current();
         if (session != null && text != null)
             session.messages.hear(kind, text.getString());
     }
 
-    /** A turn of the game's loop, after its ticks, where the game would draw a frame. */
-    public static void turn(Minecraft mc, boolean advanceGameTime) {
+    /** A round of the game's loop, which is a turn for each account. */
+    public static void round(Runnable turn) {
+        if (accounts == null)
+            turn.run();
+        else
+            accounts.round(turn);
+    }
+
+    /** After the ticks of a turn, where the game would draw a frame. */
+    public static void frame(Minecraft mc, boolean advanceGameTime) {
         if (drawing == null)
             mc.renderFrame(advanceGameTime);
         else

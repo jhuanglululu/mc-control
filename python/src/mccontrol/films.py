@@ -69,6 +69,8 @@ def film(path, *, ticks=None, during=None, now=False, timeout=60, account=None, 
     With `ticks` it lasts that long, and the account can do other things meanwhile, from another shell or thread.
     `during` is a script as for `run`: the film begins right before its first step and ends with its last one. End
     the script with `wait ticks 20` to see what comes of it. For looking at it yourself, `sheet` is better.
+
+    A game draws one account at a time, so pictures of the others wait until the film is over.
     """
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:

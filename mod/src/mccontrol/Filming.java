@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 import net.minecraft.client.Screenshot;
 
 /** What an account sees over some ticks, for as many as asked or while a script runs. */
@@ -24,6 +25,12 @@ abstract class Filming extends Drawing.Job {
     private final Script script;
     private long firstTick;
     private long lastTaken = -1;
+    /** Pictures that the graphics card still has. */
+    private int onTheWay;
+    /** Whether the last picture is taken. */
+    private boolean over;
+    /** Why it was ended before that, or null. */
+    private String ended;
 
     static void addTo(Operations operations, Drawing drawing) {
         operations.add("film", (session, arguments) -> {
@@ -50,8 +57,46 @@ abstract class Filming extends Drawing.Job {
         });
     }
 
-    /** Takes what is drawn, which is so for the ticks after `last` up to `tick`. */
+    /** Takes what is drawn, if it wants this tick. It is so for the ticks after `last` up to `tick`. */
     abstract void take(long last, long tick, boolean end);
+
+    /** Gives what there is as the answer. Called once, after the last picture. */
+    abstract void finish();
+
+    /** Has the colors of this frame brought here, which takes some more frames. */
+    void fetch(Consumer<NativeImage> taker) {
+        onTheWay++;
+        Screenshot.takeScreenshot(session.mc.gameRenderer.mainRenderTarget(), image -> {
+            onTheWay--;
+            if (reply.isDone())
+                image.close();
+            else
+                taker.accept(image);
+            finishAfterLast();
+        });
+    }
+
+    private void finishAfterLast() {
+        if (over && onTheWay == 0 && !reply.isDone())
+            finish();
+    }
+
+    /** What there is so far is still worth something. */
+    @Override
+    void end(String why) {
+        if (lastTaken < 0) {
+            super.end(why);
+            return;
+        }
+        ended = why;
+        over = true;
+        finishAfterLast();
+    }
+
+    @Override
+    String product() {
+        return "film";
+    }
 
     @Override
     boolean wantsFrame(boolean ticked) {
@@ -71,6 +116,7 @@ abstract class Filming extends Drawing.Job {
         if (lastTaken < 0 && script != null)
             script.start();
         lastTaken = tick;
+        over = end;
         return end;
     }
 
@@ -80,6 +126,8 @@ abstract class Filming extends Drawing.Job {
         result.put("ticks", lastTaken);
         if (script != null && script.reply.join() instanceof Map<?, ?> steps)
             steps.forEach((key, value) -> result.put((String) key, value));
+        if (ended != null)
+            result.put("ended", ended);
         return result;
     }
 
@@ -119,18 +167,26 @@ abstract class Filming extends Drawing.Job {
 
         @Override
         void take(long last, long tick, boolean end) {
-            Screenshot.takeScreenshot(session.mc.gameRenderer.mainRenderTarget(), image -> {
+            fetch(image -> {
                 try {
-                    writer.execute(() -> write(image, tick - last, end));
+                    writer.execute(() -> write(image, tick - last));
                 } catch (RejectedExecutionException e) {
-                    // It has ended, by an error or by the caller.
+                    // It has ended in this moment, by an error or by the caller.
                     image.close();
                 }
             });
         }
 
+        @Override
+        void finish() {
+            var result = result();
+            try {
+                writer.execute(() -> reply.complete(result));
+            } catch (RejectedExecutionException ignored) {}
+        }
+
         /** When the game did several ticks at once, the picture stands for all of them, so that the time stays right. */
-        private void write(NativeImage image, long times, boolean end) {
+        private void write(NativeImage image, long times) {
             try (image) {
                 Problem.unless(
                     image.getWidth() == width && image.getHeight() == height,
@@ -141,8 +197,6 @@ abstract class Filming extends Drawing.Job {
                 for (long i = 0; i < times; i++)
                     for (var bytes = image.getPixelBytes(); bytes.hasRemaining();)
                         pipe.write(bytes);
-                if (end)
-                    reply.complete(result());
             } catch (Exception e) {
                 reply.completeExceptionally(e);
             }
@@ -184,20 +238,14 @@ abstract class Filming extends Drawing.Job {
             if (tick < next && !end)
                 return;
             next = tick - tick % every + every;
-            Screenshot.takeScreenshot(session.mc.gameRenderer.mainRenderTarget(), image -> {
-                if (reply.isDone()) {
-                    image.close();
-                    return;
-                }
+            fetch(image -> {
                 var small =
                     new NativeImage(cell, cell * image.getHeight() / image.getWidth(), false);
                 try (image) {
                     image.resizeSubRectTo(0, 0, image.getWidth(), image.getHeight(), small);
                 }
                 pictures.add(new Picture(small, tick));
-                if (end)
-                    finish();
-                else if (pictures.size() == MOST_PICTURES)
+                if (!end && pictures.size() == MOST_PICTURES)
                     thinOut();
             });
         }
@@ -208,7 +256,8 @@ abstract class Filming extends Drawing.Job {
                 pictures.remove(i).image.close();
         }
 
-        private void finish() {
+        @Override
+        void finish() {
             int high = pictures.getFirst().image.getHeight() + Labels.HEIGHT;
             int rows = Math.ceilDiv(pictures.size(), columns);
             var sheet =

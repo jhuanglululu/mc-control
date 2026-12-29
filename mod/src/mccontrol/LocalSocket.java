@@ -17,6 +17,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.slf4j.LoggerFactory;
@@ -110,7 +111,14 @@ final class LocalSocket {
                     .getAsJsonObject();
                 int seconds = Math.clamp(request.get("timeout").getAsInt(), 1, MOST_SECONDS);
                 operations.request(request, reply);
-                result = reply.orTimeout(seconds, TimeUnit.SECONDS).join();
+                try {
+                    result = reply.get(seconds, TimeUnit.SECONDS);
+                } catch (TimeoutException e) {
+                    // Asked first, as this ends the waiting.
+                    String delay = operations.delay(request);
+                    reply.completeExceptionally(e);
+                    throw new Problem(explain(e) + delay);
+                }
                 if (result == null)
                     result = Map.of("ok", true);
             } catch (Exception e) {
@@ -126,7 +134,10 @@ final class LocalSocket {
     }
 
     static String explain(Throwable error) {
-        while (error instanceof CompletionException && error.getCause() != null)
+        while (
+            (error instanceof CompletionException || error instanceof ExecutionException)
+            && error.getCause() != null
+        )
             error = error.getCause();
         return switch (error) {
             case Problem problem -> problem.getMessage();

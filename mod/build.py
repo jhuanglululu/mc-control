@@ -13,8 +13,13 @@ sys.path.insert(0, str(ROOT.parent / "python/src"))
 from mccontrol import game, pack  # noqa: E402
 
 JDK = Path(os.environ["JDK25"]) if "JDK25" in os.environ else game.JAVA.parents[1]
-# The jars inside Fabric API that the sources use.
-PARTS = ("fabric-api-base-", "fabric-lifecycle-events-v1-")
+# The jars inside Fabric API and Fabric's loader that the sources use.
+PARTS = (
+    "fabric-api-base-",
+    "fabric-lifecycle-events-v1-",
+    "fabric-networking-api-v1-",
+    "mixinextras-fabric-",
+)
 
 
 def sources():
@@ -30,11 +35,10 @@ def fingerprint():
 
 
 def classpath(tmp):
-    yield from game.libraries()
-    for mod in pack.fetch():
-        yield mod
-        if mod.name.startswith("fabric-api-"):
-            with ZipFile(mod) as archive:
+    for jar in [*game.libraries(), *pack.fetch()]:
+        yield jar
+        if jar.name.startswith(("fabric-api-", "fabric-loader-")):
+            with ZipFile(jar) as archive:
                 for entry in archive.namelist():
                     if entry.startswith(tuple("META-INF/jars/" + part for part in PARTS)):
                         target = tmp / Path(entry).name

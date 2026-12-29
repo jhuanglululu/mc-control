@@ -2,11 +2,15 @@ package mccontrol;
 
 import java.net.InetSocketAddress;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.Connection;
 import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,12 +25,20 @@ final class Session {
 
     final Minecraft mc;
     final String name;
-    final int port;
+    /** What it has of its own in the game. All that asks the game about it does so while it is there. */
+    final Seat seat;
+    /** Changes when the server sends it to another one on this computer. */
+    int port;
+    /** Connects as soon as the game has loaded, or null. */
+    Runnable connectLater;
     /** What `join` waits for, until the account plays. */
     CompletableFuture<Object> joining;
 
     final Doing.All doings = new Doing.All();
     final Messages messages = new Messages();
+
+    /** Whether its server has ended the connection, and its screen says why. */
+    boolean cut;
 
     private Set<KeyMapping> held = Set.of();
     private CompletableFuture<Object> motion;
@@ -41,14 +53,41 @@ final class Session {
         this.mc = mc;
         this.name = name;
         this.port = port;
+        var user = new User(
+            name,
+            UUIDUtil.createOfflinePlayerUUID(name),
+            "0",
+            Optional.empty(),
+            Optional.empty()
+        );
+        seat = new Seat(this, user);
     }
 
     boolean isLocal() {
         var connection = mc.getConnection();
-        return connection != null
-            && connection.getConnection().getRemoteAddress() instanceof InetSocketAddress address
+        return connection != null && isLocal(connection.getConnection());
+    }
+
+    private static boolean isLocal(Connection connection) {
+        return connection.getRemoteAddress() instanceof InetSocketAddress address
             && address.getAddress() != null
             && address.getAddress().isLoopbackAddress();
+    }
+
+    /** Asks its connection, which changes before it is in the world of the next server. */
+    void updatePort() {
+        var connection = seat.connection();
+        if (
+            connection != null
+            && isLocal(connection)
+            && connection.getRemoteAddress() instanceof InetSocketAddress address
+        )
+            port = address.getPort();
+    }
+
+    /** Whatever lies over the world. */
+    boolean isInWorld() {
+        return seat.with(() -> mc.player != null && mc.level != null);
     }
 
     boolean isPlaying() {
@@ -87,6 +126,10 @@ final class Session {
     }
 
     // Held keys
+
+    boolean holdsKeys() {
+        return !held.isEmpty();
+    }
 
     int ticksLeft() {
         return motion == null ? 0 : ticksLeft;
@@ -168,6 +211,7 @@ final class Session {
 
     void endTick() {
         tick++;
+        updatePort();
         if (motion != null && --ticksLeft == 0)
             release(true);
         if (mc.player != null) {

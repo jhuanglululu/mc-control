@@ -131,6 +131,11 @@ final class Pictures {
         }
 
         @Override
+        String product() {
+            return "film";
+        }
+
+        @Override
         boolean wantsFrame(boolean ticked) {
             return ticked;
         }

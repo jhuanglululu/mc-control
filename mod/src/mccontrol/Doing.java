@@ -14,6 +14,11 @@ abstract class Doing {
     /** After each tick. */
     void after() {}
 
+    /** Somebody else ends it. */
+    void end(String why) {
+        reply.completeExceptionally(new Problem(why));
+    }
+
     /** Called once when it has ended, on the game's thread. */
     void ended() {}
 
@@ -42,7 +47,7 @@ abstract class Doing {
         void end(Class<? extends Doing> kind, String why) {
             forEach(doing -> {
                 if (kind.isInstance(doing))
-                    doing.reply.completeExceptionally(new Problem(why));
+                    doing.end(why);
             });
         }
 

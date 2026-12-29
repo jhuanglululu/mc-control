@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -27,6 +28,8 @@ final class Operations {
     private final Map<String, GameOperation> operations = new HashMap<>();
     private final Minecraft mc;
     private final Accounts accounts;
+    /** Whether a script asks, and no caller. */
+    private boolean inScript;
 
     Operations(Minecraft mc, Accounts accounts) {
         this.mc = mc;
@@ -38,13 +41,25 @@ final class Operations {
             throw new IllegalStateException("Two operations are called " + name);
     }
 
-    /** Adds one that works whatever the account has on its screen. */
+    /** Adds one that works whatever the account has on its screen. The game has this account's things while it runs. */
     void add(String name, Operation operation) {
-        addForGame(name, arguments -> {
-            var session = accounts.find(arguments);
-            session.checkLocal();
-            return operation.run(session, arguments);
-        });
+        addForGame(
+            name,
+            arguments -> {
+                var session = accounts.find(arguments);
+                // Two scripts at once would have a window that shows the game alternate between their worlds.
+                if (!inScript)
+                    session.seat.show();
+                var before = Seat.current();
+                session.seat.enter();
+                try {
+                    session.checkLocal();
+                    return operation.run(session, arguments);
+                } finally {
+                    before.enter();
+                }
+            }
+        );
     }
 
     /** Adds one that needs the account to be in a world, with no screen open. */
@@ -68,9 +83,29 @@ final class Operations {
         return operation;
     }
 
-    /** Does what a request asks, on the game's thread. */
-    Object run(JsonObject request) throws Exception {
-        return check(request).run(request);
+    /** Does a step of a script, on the game's thread. */
+    Object runStep(JsonObject request) throws Exception {
+        inScript = true;
+        try {
+            return check(request).run(request);
+        } finally {
+            inScript = false;
+        }
+    }
+
+    /** What the pictures of this account wait for, as a sentence after others, or nothing. */
+    String delay(Session session) {
+        return accounts.delay(session);
+    }
+
+    /** The same for whom a request is about, asked from another thread. */
+    String delay(JsonObject request) {
+        try {
+            return mc.submit(() -> delay(accounts.find(request))).get(2, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            // It is about no account, or the game is too busy to say.
+            return "";
+        }
     }
 
     /** Has the game's thread do what a request asks. */
@@ -82,7 +117,7 @@ final class Operations {
                     if (reply.isDone())
                         return;
                     try {
-                        var answer = run(request);
+                        var answer = check(request).run(request);
                         if (answer instanceof CompletableFuture<?> later) {
                             later.whenComplete((result, error) -> {
                                 if (error != null)

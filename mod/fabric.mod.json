@@ -12,6 +12,8 @@
     "java": ">=25",
     "fabricloader": ">=0.20.1",
     "fabric-lifecycle-events-v1": "*",
+    "fabric-networking-api-v1": "*",
+    "entityculling": "*",
     "sodium": "0.9.4+mc26.4"
   }
 }
