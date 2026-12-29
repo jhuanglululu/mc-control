@@ -60,7 +60,7 @@ final class State {
         state.put("pixels", List.of(window.getWidth(), window.getHeight()));
         state.put("hud", !mc.gui.hud.isHidden());
         state.put("fov", mc.options.fov().get());
-        // Counts from the start of the game. Without --live, only pictures and loading add frames.
+        // Ticks count from when it joined, frames from the start of the game. Without --live, only pictures and loading add frames.
         state.put("ticks", drawing.ticks());
         state.put("frames", drawing.frames());
         return state;

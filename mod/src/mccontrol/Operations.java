@@ -38,12 +38,19 @@ final class Operations {
             throw new IllegalStateException("Two operations are called " + name);
     }
 
-    /** Adds one that works whatever the account has on its screen. */
+    /** Adds one that works whatever the account has on its screen. The game has this account's things while it runs. */
     void add(String name, Operation operation) {
         addForGame(name, arguments -> {
             var session = accounts.find(arguments);
-            session.checkLocal();
-            return operation.run(session, arguments);
+            session.seat.show();
+            var before = Seat.current();
+            session.seat.enter();
+            try {
+                session.checkLocal();
+                return operation.run(session, arguments);
+            } finally {
+                before.enter();
+            }
         });
     }
 
