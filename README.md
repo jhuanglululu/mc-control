@@ -23,7 +23,7 @@ It needs:
 
 ```sh
 python3 mod/build.py                   # the mod, which isn't in git
-uv tool install --editable python      # the mcc command
+uv tool install --editable ./python      # the mcc command
 ln -s "$PWD/skill/mc-control" ~/.claude/skills/mc-control     # for Claude Code
 ```
 
