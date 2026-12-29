@@ -1,5 +1,7 @@
 """Requests to a running game, over its socket."""
 
+import contextlib
+import contextvars
 import json
 import os
 from pathlib import Path
@@ -30,12 +32,30 @@ def socket_path(game):
     return path
 
 
+# The requests that are gathered for a script instead of being sent. Other threads send theirs.
+_collected = contextvars.ContextVar("collected", default=None)
+
+
+@contextlib.contextmanager
+def collecting():
+    """Keep what is requested meanwhile in a list, and send nothing. Each answer is empty."""
+    requests = []
+    token = _collected.set(requests)
+    try:
+        yield requests
+    finally:
+        _collected.reset(token)
+
+
 def request(op, *, game="main", account=None, timeout=25, **fields):
     """Send a request to a game and return its answer. Fields that are None are left out.
 
     `account` is the player who does it. It may be None if only one is online.
     """
     fields = {key: value for key, value in fields.items() if value is not None}
+    if (collected := _collected.get()) is not None:
+        collected.append({"op": op, **fields})
+        return {}
     if account is not None:
         fields["as"] = account
     message = json.dumps({"op": op, "timeout": timeout, **fields}, allow_nan=False).encode()

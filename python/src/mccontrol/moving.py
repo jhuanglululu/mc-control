@@ -1,6 +1,7 @@
 """What a player does with keys, mouse and commands."""
 
 from .link import request
+from .options import between, coordinate
 
 INPUTS = "forward back left right jump sneak sprint attack use pick swap inventory drop".split()
 
@@ -16,7 +17,7 @@ def move(*keys, ticks=1, account=None, game="main"):
 
 
 def stop(*, account=None, game="main"):
-    """Let go of all that is held."""
+    """Let go of all that is held, and end the scripts that go on."""
     return request("stop", game=game, account=account)
 
 
@@ -32,11 +33,11 @@ def command(command, *, account=None, game="main"):
 
 def commands(add):
     command_ = add("look", look, "turn the head; yaw 0 is south, -90 east, pitch 90 is down")
-    command_.add_argument("yaw", type=float)
-    command_.add_argument("pitch", type=float)
+    command_.add_argument("yaw", type=coordinate)
+    command_.add_argument("pitch", type=between(-90, 90, float))
     command_ = add("move", move, "hold inputs together, also attack or use")
-    command_.add_argument("keys", nargs="+", metavar="input", help=", ".join(INPUTS))
-    command_.add_argument("--ticks", type=int, default=1)
-    add("stop", stop, "let go of all that is held")
-    add("slot", slot, "hold the item in this slot of the hotbar").add_argument("slot", type=int)
+    command_.add_argument("keys", nargs="+", metavar="input", choices=INPUTS, help=", ".join(INPUTS))
+    command_.add_argument("--ticks", type=between(1, 200), default=1)
+    add("stop", stop, "let go of all that is held, and end a script", step=False)
+    add("slot", slot, "hold the item in this slot of the hotbar").add_argument("slot", type=between(1, 9))
     add("command", command, "send a slash command").add_argument("command")

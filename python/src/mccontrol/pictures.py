@@ -59,16 +59,16 @@ def commands(add):
     command.add_argument("--camera", choices=CAMERAS)
     command = add("screenshot", screenshot, "write a PNG of what the player sees")
     command.add_argument("path")
-    _waiting(command)
-    command = add("record", record, "write a picture of each of the next ticks")
+    waiting(command)
+    command = add("record", record, "write a picture of each of the next ticks", step=False)
     command.add_argument("folder")
     command.add_argument("frames", type=int)
     command.add_argument("--shrink", type=int, default=2, help="divides the size")
-    _waiting(command)
+    waiting(command)
     command = add("wait-drawn", wait_drawn, "wait until the chunks in view are there")
     command.add_argument("--timeout", type=int, default=60)
 
 
-def _waiting(command):
+def waiting(command):
     command.add_argument("--now", action="store_true", help="don't wait for chunks")
     command.add_argument("--timeout", type=int, default=60, help="seconds to wait for chunks")

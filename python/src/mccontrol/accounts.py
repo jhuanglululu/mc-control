@@ -35,9 +35,9 @@ def wait_for(predicate, timeout=45, *, account=None, game="main"):
 
 
 def commands(add):
-    command = add("join", join, "log in to a server on this computer", account="required")
+    command = add("join", join, "log in to a server on this computer", account="required", step=False)
     command.add_argument("port", type=int)
     command.add_argument("--pack", action="store_true", help="accept the server's resource pack")
     command.add_argument("--timeout", type=int, default=60)
-    add("leave", leave, "log out")
+    add("leave", leave, "log out", step=False)
     add("state", state, "position, health, item, open screen and what to click there")

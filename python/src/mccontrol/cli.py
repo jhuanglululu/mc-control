@@ -4,19 +4,36 @@ import argparse
 import json
 import sys
 
-from . import accounts, game, moving, pictures, screens
+from . import accounts, acting, films, game, moving, pictures, screens, scripts, sensing, waiting
+from .link import GameError
 
-TOPICS = (game, accounts, moving, screens, pictures)
+TOPICS = (game, accounts, moving, acting, screens, sensing, waiting, pictures, films, scripts)
+# A value that fits into a line is printed in one.
+LINE = 160
 
 
-def build_parser():
-    parser = argparse.ArgumentParser(
+class ScriptParser(argparse.ArgumentParser):
+    """Raises what is wrong with a line instead of ending the program."""
+
+    def __init__(self, **options):
+        super().__init__(**options, add_help=False)
+
+    def error(self, message):
+        raise GameError(message)
+
+
+def build_parser(*, for_script=False):
+    """The parser of the command, or of a line in a script, which has only those that can be a step."""
+    parser = (ScriptParser if for_script else argparse.ArgumentParser)(
         prog="mcc", description="Play and look through a Minecraft client of its own."
     )
     subparsers = parser.add_subparsers(required=True, metavar="command")
 
-    def add(name, run, help, *, game=True, account=True):
-        """Add a subcommand, whose options become the arguments of `run`."""
+    def add(name, run, help, *, game=True, account=True, step=True):
+        """Add a subcommand, whose options become the arguments of `run`. `step`: whether a script can have it."""
+        if for_script and not step:
+            # Its options have to go somewhere.
+            return ScriptParser()
         command = subparsers.add_parser(name, help=help, description=run.__doc__ or help)
         command.set_defaults(run=run)
         if game:
@@ -36,16 +53,39 @@ def build_parser():
     return parser
 
 
-def main():
-    arguments = vars(build_parser().parse_args())
+def call(arguments):
+    """Run the function of a parsed command."""
     run = arguments.pop("run")
     # These functions take several things of one kind, not a list.
     positional = arguments.pop("keys", ())
+    return run(*positional, **arguments)
+
+
+def layout(value, indent=0):
+    """JSON in which what is short stays in one line."""
+    line = json.dumps(value, ensure_ascii=False)
+    if len(line) + indent <= LINE or not isinstance(value, dict | list) or not value:
+        return line
+    inner = " " * (indent + 2)
+    if isinstance(value, dict):
+        parts = [
+            f"{inner}{json.dumps(key, ensure_ascii=False)}: {layout(item, indent + 2)}"
+            for key, item in value.items()
+        ]
+        opening, closing = "{", "}"
+    else:
+        parts = [inner + layout(item, indent + 2) for item in value]
+        opening, closing = "[", "]"
+    return opening + "\n" + ",\n".join(parts) + "\n" + " " * indent + closing
+
+
+def main():
+    arguments = vars(build_parser().parse_args())
     try:
-        result = run(*positional, **arguments)
+        result = call(arguments)
     except (RuntimeError, OSError, ValueError) as error:
         sys.exit(f"mcc: {error}")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(layout(result))
 
 
 if __name__ == "__main__":

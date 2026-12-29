@@ -230,11 +230,11 @@ def quit(game="main", *, timeout=30):
 
 
 def commands(add):
-    command = add("start", start, "start a game in the background", account=False)
+    command = add("start", start, "start a game in the background", account=False, step=False)
     command.add_argument("--fine", action="store_true", help="full looks and size, for pictures of a view")
     command.add_argument("--live", action="store_true", help="draw all the time, for a person who watches")
     command.add_argument("--width", type=int, help="of the window; a Retina screen has twice the pixels")
     command.add_argument("--height", type=int)
     command.add_argument("--memory", type=int, default=2048, help="MiB of Java heap")
-    add("list", list, "the running games and who is online", game=False, account=False)
-    add("quit", quit, "end a game", account=False)
+    add("list", list, "the running games and who is online", game=False, account=False, step=False)
+    add("quit", quit, "end a game", account=False, step=False)
