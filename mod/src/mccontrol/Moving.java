@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
+import net.minecraft.client.player.LocalPlayer;
 
 /** What the player does with keys, mouse and commands. */
 final class Moving {
@@ -22,6 +23,7 @@ final class Moving {
         operations.addForWorld("command", Moving::command);
         operations.add("stop", (session, _) -> {
             session.release(false);
+            session.stopScripts();
             return null;
         });
     }
@@ -33,13 +35,16 @@ final class Moving {
             Float.isFinite(yaw) && Math.abs(pitch) <= 90,
             "Use a yaw in degrees (0 south, -90 east) and a pitch from -90 (up) to 90 (down)."
         );
-        var player = session.mc.player;
+        turn(session.mc.player, yaw, pitch);
+        return null;
+    }
+
+    static void turn(LocalPlayer player, float yaw, float pitch) {
         player.setYRot(yaw);
         player.setXRot(pitch);
         // Else a picture before the next ticks shows a view and a hand that are still turning.
         player.yRotO = player.yBob = player.yBobO = yaw;
         player.xRotO = player.xBob = player.xBobO = pitch;
-        return null;
     }
 
     private static Map<String, KeyMapping> keys(Options options) {
@@ -109,7 +114,7 @@ final class Moving {
         int slot = arguments.get("slot").getAsInt();
         Problem.unless(slot >= 1 && slot <= 9, "The hotbar has the slots 1 to 9.");
         session.mc.player.getInventory().setSelectedSlot(slot - 1);
-        session.act();
+        session.begin();
         return null;
     }
 
@@ -122,8 +127,8 @@ final class Moving {
                 && command.chars().noneMatch(Character::isISOControl),
             "Give one command of at most 256 letters that begins with a slash, such as \"/spawn\"."
         );
+        session.begin();
         session.mc.getConnection().sendCommand(command.substring(1));
-        session.act();
         return null;
     }
 }

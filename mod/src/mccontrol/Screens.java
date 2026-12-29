@@ -104,7 +104,7 @@ final class Screens {
                 + screen.height
                 + " units, and the buttons are 0 (left), 1 (right) and 2 (middle)."
         );
-        session.act();
+        session.begin();
         return Map.of("handled", press(screen, x, y, button));
     }
 
@@ -137,13 +137,13 @@ final class Screens {
     /** Closes the open screen, or opens the pause menu, as the key does. */
     private static Object escape(Session session, JsonObject arguments) {
         var screen = session.mc.gui.screen();
+        session.begin();
         if (screen == null) {
             session.checkPlaying();
             session.mc.pauseGame(false);
         } else {
             screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 27, 0, false));
         }
-        session.act();
         return null;
     }
 }

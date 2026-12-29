@@ -45,6 +45,11 @@ final class Accounts {
         });
     }
 
+    /** The one whose world, screen and HUD the game holds right now, or null. */
+    Session current() {
+        return sessions.isEmpty() ? null : sessions.values().iterator().next();
+    }
+
     /** The account that a request names with "as", or the only one. */
     Session find(JsonObject arguments) {
         if (arguments.has("as")) {
@@ -187,6 +192,7 @@ final class Accounts {
     }
 
     private void leave(Session session) {
+        session.doings.end(session.name + " left.");
         session.release(false);
         sessions.remove(session.name);
         connectLater = null;

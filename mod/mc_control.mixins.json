@@ -3,6 +3,11 @@
   "package": "mccontrol.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "CameraMixin",
+    "ChatComponentMixin",
+    "GameRendererMixin",
+    "HeldAttackMixin",
+    "HudMixin",
     "LevelExtractorAccess",
     "MinecraftAccess",
     "MinecraftMixin",

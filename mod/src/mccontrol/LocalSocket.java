@@ -125,7 +125,7 @@ final class LocalSocket {
         }
     }
 
-    private static String explain(Throwable error) {
+    static String explain(Throwable error) {
         while (error instanceof CompletionException && error.getCause() != null)
             error = error.getCause();
         return switch (error) {

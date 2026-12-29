@@ -163,7 +163,7 @@ final class Pictures {
     }
 
     /** Whoever sees the file sees all of it. */
-    private static void write(NativeImage image, Path file) throws java.io.IOException {
+    static void write(NativeImage image, Path file) throws java.io.IOException {
         var part = file.resolveSibling(file.getFileName() + ".part");
         image.writeToFile(part);
         Files.move(part, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);

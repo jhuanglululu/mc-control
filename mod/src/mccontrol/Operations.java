@@ -55,6 +55,24 @@ final class Operations {
         });
     }
 
+    /** Fails if there is no such operation. */
+    GameOperation check(JsonObject request) {
+        String name = request.get("op").getAsString();
+        var operation = operations.get(name);
+        Problem.unless(
+            operation != null,
+            "This game doesn't know the operation "
+                + name
+                + ". It may be of another version than the command: quit it and start it again."
+        );
+        return operation;
+    }
+
+    /** Does what a request asks, on the game's thread. */
+    Object run(JsonObject request) throws Exception {
+        return check(request).run(request);
+    }
+
     /** Has the game's thread do what a request asks. */
     void request(JsonObject request, CompletableFuture<Object> reply) {
         mc
@@ -64,16 +82,7 @@ final class Operations {
                     if (reply.isDone())
                         return;
                     try {
-                        String name = request.get("op").getAsString();
-                        var operation = operations.get(name);
-                        Problem
-                            .unless(
-                                operation != null,
-                                "This game doesn't know the operation "
-                                    + name
-                                    + ". It may be of another version than the command: quit it and start it again."
-                            );
-                        var answer = operation.run(request);
+                        var answer = run(request);
                         if (answer instanceof CompletableFuture<?> later) {
                             later.whenComplete((result, error) -> {
                                 if (error != null)

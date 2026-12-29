@@ -2,6 +2,7 @@ package mccontrol;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.LockSupport;
 import mccontrol.mixin.LevelExtractorAccess;
@@ -39,6 +40,16 @@ final class Drawing {
         boolean wantsFrame(boolean ticked) {
             return true;
         }
+
+        /** Whether its frames look elsewhere than the player, so that no other job can use them. */
+        boolean usesOwnCamera() {
+            return false;
+        }
+
+        /** Right before and after each frame that is drawn for it. */
+        void before() {}
+
+        void after() {}
 
         /** Called after each frame that it wanted, from the first on that shows everything. Returns whether it is done. */
         abstract boolean drawn();
@@ -79,35 +90,52 @@ final class Drawing {
     }
 
     void turn(boolean advanceGameTime) {
-        while (!jobs.isEmpty() && jobs.peek().reply.isDone())
-            jobs.remove();
+        jobs.removeIf(job -> job.reply.isDone());
         boolean ticked = ticks() != lastTick;
         lastTick = ticks();
         // The loading screen moves on with frames.
         boolean loading = !mc.isGameLoadFinished() || mc.gui.overlay() != null;
-        var job = jobs.peek();
-        if (job != null && (loading || job.settled && !job.wantsFrame(ticked)))
-            job = null;
-        if (job == null && !loading && !live) {
+        var wanting = loading ? List.<Job>of() : wanting(ticked);
+        if (wanting.isEmpty() && !loading && !live) {
             rest();
             return;
         }
 
-        boolean arrived = job != null && (job.settled || job.session.hasArrived());
+        boolean arrived = wanting.stream().anyMatch(job -> job.settled || job.session.hasArrived());
         // Frames are what the job waits for now. While chunks still come, they only keep the builders busy.
         mc
             .getFramerateLimitTracker()
             .setFramerateLimit(arrived ? UNLIMITED : mc.options.framerateLimit().get());
         var meshes = Meshes.current();
-        if (job != null && !job.started) {
-            job.started = true;
-            if (meshes != null)
-                meshes.mccontrol$restart();
+        for (var job : wanting)
+            if (!job.started) {
+                job.started = true;
+                if (meshes != null)
+                    meshes.mccontrol$restart();
+            }
+        wanting.forEach(Job::before);
+        try {
+            mc.renderFrame(advanceGameTime);
+        } finally {
+            wanting.forEach(Job::after);
         }
-        mc.renderFrame(advanceGameTime);
         frames++;
-        if (job != null)
-            follow(job, arrived);
+        for (var job : wanting)
+            follow(job, job.settled || job.session.hasArrived());
+    }
+
+    /** The jobs that this frame is for: the first one, and others that see the same, as a picture during a film. */
+    private List<Job> wanting(boolean ticked) {
+        var first = jobs.peek();
+        return jobs.stream()
+            .filter(
+                job -> job == first
+                    || job.session == first.session
+                        && !job.usesOwnCamera()
+                        && !first.usesOwnCamera()
+            )
+            .filter(job -> !job.settled || job.wantsFrame(ticked))
+            .toList();
     }
 
     private void follow(Job job, boolean arrived) {

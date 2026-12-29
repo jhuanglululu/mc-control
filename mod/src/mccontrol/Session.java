@@ -25,6 +25,9 @@ final class Session {
     /** What `join` waits for, until the account plays. */
     CompletableFuture<Object> joining;
 
+    final Doing.All doings = new Doing.All();
+    final Messages messages = new Messages();
+
     private Set<KeyMapping> held = Set.of();
     private CompletableFuture<Object> motion;
     private int ticksLeft;
@@ -89,6 +92,21 @@ final class Session {
         return motion == null ? 0 : ticksLeft;
     }
 
+    /** An action begins. What the server says from now on may be its answer. */
+    void begin() {
+        messages.mark();
+        act();
+    }
+
+    /** Where it is and what is open, for the errors that need it. */
+    String situation() {
+        return name
+            + (mc.player == null ? " isn't in a world" : " is at " + Round.of(mc.player.position()))
+            + (mc.gui.screen() == null
+                ? ", with no screen open."
+                : ", with a screen open (" + Screens.describe(mc.gui.screen()) + ").");
+    }
+
     /** Holds the keys for this many ticks. The future says whether nothing ended it early. */
     CompletableFuture<Object> hold(Set<KeyMapping> keys, int ticks) {
         Problem.unless(
@@ -98,10 +116,24 @@ final class Session {
                 + ticksLeft
                 + " ticks. Wait for that, or end it with `mcc stop`."
         );
+        begin();
         held = keys;
         ticksLeft = ticks;
         motion = new CompletableFuture<>();
         return motion;
+    }
+
+    /** Holds other keys from now on, for as long as was said. */
+    void change(Set<KeyMapping> keys) {
+        for (var key : held)
+            if (!keys.contains(key))
+                key.setDown(false);
+        held = keys;
+    }
+
+    /** Ends the scripts that go on, whose next step would act again. */
+    void stopScripts() {
+        doings.end(Script.class, name + " was stopped with `mcc stop`.");
     }
 
     void release(boolean finished) {
@@ -122,6 +154,7 @@ final class Session {
     // Ticks
 
     void startTick() {
+        doings.before();
         if (motion == null)
             return;
         if (motion.isDone() || !isPlaying() || !isLocal()) {
@@ -145,6 +178,7 @@ final class Session {
             }
             position = now;
         }
+        doings.after();
     }
 
     // What a picture waits for

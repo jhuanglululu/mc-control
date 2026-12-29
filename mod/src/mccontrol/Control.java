@@ -5,10 +5,12 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /** Puts the parts together and passes them the game's events. */
 public final class Control implements ClientModInitializer {
     private static Drawing drawing;
+    private static Accounts players;
 
     @Override
     public void onInitializeClient() {
@@ -25,6 +27,14 @@ public final class Control implements ClientModInitializer {
             Pictures.addTo(operations, frames);
             Screens.addTo(operations);
             State.addTo(operations, frames);
+            Acting.addTo(operations);
+            Messages.addTo(operations, frames);
+            Surroundings.addTo(operations);
+            Slots.addTo(operations);
+            Waiting.addTo(operations, frames);
+            Script.addTo(operations);
+            Around.addTo(operations, frames);
+            Filming.addTo(operations, frames);
 
             ClientTickEvents.START_CLIENT_TICK.register(_ -> accounts.startTick());
             ClientTickEvents.END_CLIENT_TICK.register(_ -> accounts.endTick());
@@ -34,7 +44,20 @@ public final class Control implements ClientModInitializer {
             Thread.ofPlatform().daemon().name("mc-control").start(socket::listen);
             ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> socket.stop());
             drawing = frames;
+            players = accounts;
         });
+    }
+
+    /** Whether mcc started this game. */
+    public static boolean on() {
+        return drawing != null;
+    }
+
+    /** The account that the game holds right now is told something: "chat", "title", "subtitle" or "actionbar". */
+    public static void heard(String kind, Component text) {
+        var session = players == null ? null : players.current();
+        if (session != null && text != null)
+            session.messages.hear(kind, text.getString());
     }
 
     /** A turn of the game's loop, after its ticks, where the game would draw a frame. */
