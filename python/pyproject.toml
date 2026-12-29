@@ -1,0 +1,22 @@
+[project]
+name = "mc-control"
+version = "0.1.0"
+description = "Play and look through a Minecraft client of its own, from a shell or Python."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+mcc = "mccontrol.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8.18,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "mccontrol"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

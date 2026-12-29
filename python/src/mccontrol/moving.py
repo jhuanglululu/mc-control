@@ -1,0 +1,42 @@
+"""What a player does with keys, mouse and commands."""
+
+from .link import request
+
+INPUTS = "forward back left right jump sneak sprint attack use pick swap inventory drop".split()
+
+
+def look(yaw, pitch, *, account=None, game="main"):
+    """Turn the head. Yaw 0 is south and -90 east, pitch 90 is down."""
+    return request("look", game=game, account=account, yaw=yaw, pitch=pitch)
+
+
+def move(*keys, ticks=1, account=None, game="main"):
+    """Hold several inputs together for this many ticks."""
+    return request("move", game=game, account=account, keys=keys, ticks=ticks)
+
+
+def stop(*, account=None, game="main"):
+    """Let go of all that is held."""
+    return request("stop", game=game, account=account)
+
+
+def slot(slot, *, account=None, game="main"):
+    """Hold the item in this slot of the hotbar, 1 to 9."""
+    return request("slot", game=game, account=account, slot=slot)
+
+
+def command(command, *, account=None, game="main"):
+    """Send a slash command."""
+    return request("command", game=game, account=account, command=command)
+
+
+def commands(add):
+    command_ = add("look", look, "turn the head; yaw 0 is south, -90 east, pitch 90 is down")
+    command_.add_argument("yaw", type=float)
+    command_.add_argument("pitch", type=float)
+    command_ = add("move", move, "hold inputs together, also attack or use")
+    command_.add_argument("keys", nargs="+", metavar="input", help=", ".join(INPUTS))
+    command_.add_argument("--ticks", type=int, default=1)
+    add("stop", stop, "let go of all that is held")
+    add("slot", slot, "hold the item in this slot of the hotbar").add_argument("slot", type=int)
+    add("command", command, "send a slash command").add_argument("command")
