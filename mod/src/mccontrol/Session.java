@@ -1,0 +1,185 @@
+package mccontrol;
+
+import java.net.InetSocketAddress;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.server.level.ChunkTrackingView;
+import net.minecraft.world.phys.Vec3;
+
+/** One account in the game, and all that this mod remembers about it. */
+final class Session {
+    /** Ticks in which a server on this computer has answered what the player did, and entity culling has seen it. */
+    private static final int ANSWER_TICKS = 7;
+    /** Without a chunk for this long, no more are taken to come. */
+    private static final int QUIET_TICKS = 20;
+    /** Nobody moves this many blocks in a tick by themselves. */
+    private static final double JUMP = 8;
+
+    final Minecraft mc;
+    final String name;
+    final int port;
+    /** What `join` waits for, until the account plays. */
+    CompletableFuture<Object> joining;
+
+    private Set<KeyMapping> held = Set.of();
+    private CompletableFuture<Object> motion;
+    private int ticksLeft;
+
+    private long tick;
+    private long acted;
+    private long chunkCame;
+    private Vec3 position = Vec3.ZERO;
+
+    Session(Minecraft mc, String name, int port) {
+        this.mc = mc;
+        this.name = name;
+        this.port = port;
+    }
+
+    boolean isLocal() {
+        var connection = mc.getConnection();
+        return connection != null
+            && connection.getConnection().getRemoteAddress() instanceof InetSocketAddress address
+            && address.getAddress() != null
+            && address.getAddress().isLoopbackAddress();
+    }
+
+    boolean isPlaying() {
+        return mc.player != null
+            && mc.level != null
+            && mc.gui.screen() == null
+            && mc.gui.overlay() == null;
+    }
+
+    /** A server may send its players on to another one. */
+    void checkLocal() {
+        Problem
+            .unless(
+                mc.getConnection() == null || isLocal(),
+                name
+                    + " is on a server outside this computer, where mc-control does nothing. Use `mcc leave`."
+            );
+    }
+
+    void checkPlaying() {
+        if (isPlaying() && isLocal())
+            return;
+        var screen = mc.gui.screen();
+        throw new Problem(
+            mc.gui.overlay() != null
+                ? "The game is loading resources. Try again in a few seconds."
+                : mc.level == null
+                    ? name
+                        + " isn't in a world ("
+                        + Screens.describe(screen)
+                        + "). Use `mcc click` if that asks something, or `mcc leave` and join again."
+                    : "A screen is open ("
+                        + Screens.describe(screen)
+                        + "). Close it with `mcc escape`, or use it with `mcc click`."
+        );
+    }
+
+    // Held keys
+
+    int ticksLeft() {
+        return motion == null ? 0 : ticksLeft;
+    }
+
+    /** Holds the keys for this many ticks. The future says whether nothing ended it early. */
+    CompletableFuture<Object> hold(Set<KeyMapping> keys, int ticks) {
+        Problem.unless(
+            motion == null,
+            name
+                + " still moves for "
+                + ticksLeft
+                + " ticks. Wait for that, or end it with `mcc stop`."
+        );
+        held = keys;
+        ticksLeft = ticks;
+        motion = new CompletableFuture<>();
+        return motion;
+    }
+
+    void release(boolean finished) {
+        for (var key : held) {
+            key.setDown(false);
+            // Toggle mappings ignore key-up. Toggle them back only when still active.
+            if (key.isDown())
+                key.setDown(true);
+        }
+        held = Set.of();
+        if (motion != null) {
+            motion.complete(Map.of("finished", finished));
+            act();
+        }
+        motion = null;
+    }
+
+    // Ticks
+
+    void startTick() {
+        if (motion == null)
+            return;
+        if (motion.isDone() || !isPlaying() || !isLocal()) {
+            release(false);
+            return;
+        }
+        for (var key : held)
+            if (!key.isDown())
+                key.setDown(true);
+    }
+
+    void endTick() {
+        tick++;
+        if (motion != null && --ticksLeft == 0)
+            release(true);
+        if (mc.player != null) {
+            var now = mc.player.position();
+            if (now.distanceToSqr(position) > JUMP * JUMP) {
+                act();
+                expectChunks();
+            }
+            position = now;
+        }
+    }
+
+    // What a picture waits for
+
+    /** The server may answer what was just done, so a picture waits a moment for that. */
+    void act() {
+        acted = tick;
+    }
+
+    /** Chunks may come from now on, as after a jump to another place. */
+    void expectChunks() {
+        chunkCame = tick;
+    }
+
+    /** Whether the server has sent what there is to see, as far as one can tell. */
+    boolean hasArrived() {
+        if (mc.gui.screen() instanceof LevelLoadingScreen || tick - acted < ANSWER_TICKS)
+            return false;
+        return mc.level == null || tick - chunkCame >= QUIET_TICKS || missingChunks() == 0;
+    }
+
+    /** How many chunks within the view distance aren't here. Some servers never send all. */
+    int missingChunks() {
+        int distance = mc.options.getEffectiveRenderDistance();
+        var center = mc.player.chunkPosition();
+        var chunks = mc.level.getChunkSource();
+        int missing = 0;
+        // Those in view, and one more on each side, without which Sodium doesn't draw a chunk.
+        for (int x = center.x() - distance - 1; x <= center.x() + distance + 1; x++)
+            for (int z = center.z() - distance - 1; z <= center.z() + distance + 1; z++)
+                if (
+                    ChunkTrackingView.isWithinDistance(center.x(), center.z(), distance, x, z, true)
+                    && !chunks.hasChunk(x, z)
+                )
+                    missing++;
+        return missing;
+    }
+}

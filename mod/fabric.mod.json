@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mc_control",
+  "name": "mc-control",
+  "version": "0.1.0",
+  "description": "Lets programs on this computer play and look through this client.",
+  "environment": "client",
+  "entrypoints": { "client": ["mccontrol.Control"] },
+  "mixins": ["mc_control.mixins.json"],
+  "depends": {
+    "minecraft": "26.4.1",
+    "java": ">=25",
+    "fabricloader": ">=0.20.1",
+    "fabric-lifecycle-events-v1": "*",
+    "sodium": "0.9.4+mc26.4"
+  }
+}

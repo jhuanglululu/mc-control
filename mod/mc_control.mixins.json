@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "mccontrol.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "LevelExtractorAccess",
+    "MinecraftAccess",
+    "MinecraftMixin",
+    "RenderSectionManagerMixin",
+    "RenderSystemAccess",
+    "SodiumWorldRendererAccess",
+    "TimerAccess"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
