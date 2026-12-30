@@ -19,6 +19,7 @@ import mccontrol.mixin.ToggleKeyMappingAccess;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.InputType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
@@ -89,6 +90,8 @@ public final class Seat {
     private Entity crosshairPick;
     private HitResult hit;
     private int rightClickDelay, missTime;
+    /** Screens go by it for what has the focus at first. */
+    private InputType inputType = InputType.NONE;
     private ParticleEngine particles;
     private DeltaTracker.Timer timer;
     private long ticks;
@@ -262,6 +265,7 @@ public final class Seat {
         hit = mc.hitResult;
         rightClickDelay = game.mccontrol$rightClickDelay();
         missTime = game.mccontrol$missTime();
+        inputType = mc.getLastInputType();
         particles = mc.particleEngine;
         timer = game.mccontrol$timer();
         ticks = game.mccontrol$ticks();
@@ -314,6 +318,7 @@ public final class Seat {
         mc.hitResult = hit;
         game.mccontrol$setRightClickDelay(rightClickDelay);
         game.mccontrol$setMissTime(missTime);
+        game.mccontrol$setLastInputType(inputType);
         game.mccontrol$setParticleEngine(particles);
         game.mccontrol$setTimer(timer);
         game.mccontrol$setTicks(ticks);

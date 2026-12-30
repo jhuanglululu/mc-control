@@ -4,10 +4,10 @@ import argparse
 import json
 import sys
 
-from . import accounts, acting, films, game, moving, pictures, screens, scripts, sensing, waiting
+from . import accounts, acting, films, game, moving, pictures, screens, scripts, sensing, talking, waiting
 from .link import GameError
 
-TOPICS = (game, accounts, moving, acting, screens, sensing, waiting, pictures, films, scripts)
+TOPICS = (game, accounts, moving, acting, screens, talking, sensing, waiting, pictures, films, scripts)
 # A value that fits into a line is printed in one.
 LINE = 160
 

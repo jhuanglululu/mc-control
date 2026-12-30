@@ -7,9 +7,10 @@ from .game import list, quit, start
 from .link import GameError
 from .moving import command, look, move, slot, stop
 from .pictures import record, screenshot, view, wait_drawn
-from .screens import click, escape
+from .screens import click, escape, key, type
 from .scripts import run
 from .sensing import block, chat, click_slot, entities, inventory, target
+from .talking import complete, say
 from .waiting import wait
 
 __all__ = [
@@ -21,11 +22,13 @@ __all__ = [
     "click",
     "click_slot",
     "command",
+    "complete",
     "entities",
     "escape",
     "film",
     "inventory",
     "join",
+    "key",
     "leave",
     "list",
     "look",
@@ -34,6 +37,7 @@ __all__ = [
     "quit",
     "record",
     "run",
+    "say",
     "screenshot",
     "sheet",
     "slot",
@@ -41,6 +45,7 @@ __all__ = [
     "state",
     "stop",
     "target",
+    "type",
     "use",
     "view",
     "wait",

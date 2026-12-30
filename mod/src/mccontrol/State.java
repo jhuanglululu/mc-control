@@ -25,21 +25,7 @@ final class State {
         state.put("screen", screen == null ? "" : screen.getClass().getSimpleName());
         state.put("title", screen == null ? "" : screen.getTitle().getString());
         if (screen != null)
-            state.put(
-                "widgets",
-                Screens.widgets(screen).stream()
-                    .map(widget -> Map.of(
-                        "label",
-                        widget.getMessage().getString(),
-                        "enabled",
-                        widget.isActive(),
-                        "x",
-                        widget.getX() + widget.getWidth() / 2,
-                        "y",
-                        widget.getY() + widget.getHeight() / 2
-                    ))
-                    .toList()
-            );
+            state.put("widgets", Screens.widgets(screen).stream().map(Screens::describe).toList());
         var player = mc.player;
         if (player != null) {
             state.put("position", List.of(player.getX(), player.getY(), player.getZ()));

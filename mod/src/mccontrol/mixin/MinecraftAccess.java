@@ -2,6 +2,7 @@ package mccontrol.mixin;
 
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.Gui;
@@ -51,6 +52,9 @@ public interface MinecraftAccess {
 
     @Accessor("rightClickDelay")
     void mccontrol$setRightClickDelay(int ticks);
+
+    @Accessor("lastInputType")
+    void mccontrol$setLastInputType(InputType type);
 
     @Accessor("missTime")
     int mccontrol$missTime();
