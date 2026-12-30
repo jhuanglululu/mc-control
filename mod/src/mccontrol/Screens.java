@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import mccontrol.mixin.MouseHandlerAccess;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -127,11 +128,22 @@ final class Screens {
         };
         mc.setLastInputType(InputType.MOUSE);
         var event = new MouseButtonEvent(x, y, new MouseButtonInfo(mouse, 0));
-        screen.mouseMoved(x, y);
-        boolean handled = screen.mouseClicked(event, false);
-        if (mc.gui.screen() == screen)
-            screen.mouseReleased(event);
-        return handled;
+        // Inventories ask the mouse itself for the slot under it, so it is there for this moment.
+        var pointer = (MouseHandlerAccess) mc.mouseHandler;
+        var window = mc.getWindow();
+        double pointerX = pointer.mccontrol$x(), pointerY = pointer.mccontrol$y();
+        pointer.mccontrol$setX(x * window.getScreenWidth() / window.getGuiScaledWidth());
+        pointer.mccontrol$setY(y * window.getScreenHeight() / window.getGuiScaledHeight());
+        try {
+            screen.mouseMoved(x, y);
+            boolean handled = screen.mouseClicked(event, false);
+            if (mc.gui.screen() == screen)
+                screen.mouseReleased(event);
+            return handled;
+        } finally {
+            pointer.mccontrol$setX(pointerX);
+            pointer.mccontrol$setY(pointerY);
+        }
     }
 
     /** Closes the open screen, or opens the pause menu, as the key does. */
