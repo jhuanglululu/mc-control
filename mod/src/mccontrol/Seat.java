@@ -25,6 +25,8 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.main.GameConfig;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -35,6 +37,7 @@ import net.minecraft.client.resources.server.DownloadedPackSource;
 import net.minecraft.gizmos.SimpleGizmoCollector.GizmoInstance;
 import net.minecraft.network.Connection;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.CreativeModeTab;
@@ -103,6 +106,8 @@ public final class Seat {
     private boolean smoothCamera;
     private Object fov, distance;
     private int serverDistance;
+    /** What the debug keys of the game show. Null: what its own profile says, which this never changes. */
+    Boolean hitboxes, chunkBorders;
 
     private final boolean[] down = new boolean[keys.size()];
     private final int[] clicks = new int[keys.size()];
@@ -377,6 +382,8 @@ public final class Seat {
 
     /** Before a frame of the one that is there. Returns whether the renderer had another world. */
     static boolean drawCurrent() {
+        // The boxes and borders of this one. The game asks for that only when its own list changes.
+        mc.levelExtractor.debugRenderer.refreshRendererList();
         if (drawn == current)
             return false;
         drawn = current;
@@ -481,6 +488,16 @@ public final class Seat {
     public static Object distance(Object usual) {
         var seat = current == null || mc.isSameThread() ? null : OWNER.get();
         return seat == null || seat == current ? usual : seat.distance;
+    }
+
+    /** Whether something of the game's debug screen is on. */
+    public static boolean shows(ResourceKey<DebugScreenEntry> entry, boolean usual) {
+        if (current == null)
+            return usual;
+        Boolean wanted = entry == DebugScreenEntries.ENTITY_HITBOXES
+            ? current.hitboxes
+            : entry == DebugScreenEntries.CHUNK_BORDERS ? current.chunkBorders : null;
+        return wanted == null ? usual : wanted;
     }
 
     public static DownloadedPackSource source(DownloadedPackSource usual) {

@@ -10,9 +10,31 @@ CAMERAS = ("FIRST_PERSON", "THIRD_PERSON_BACK", "THIRD_PERSON_FRONT")
 WRITING = 10
 
 
-def view(*, hud=None, fov=None, distance=None, camera=None, account=None, game="main"):
-    """Show or hide the HUD and hand, and set the field of view, the render distance and the camera (see CAMERAS)."""
-    fields = {"hud": hud, "fov": fov, "distance": distance, "camera": camera}
+def view(
+    *,
+    hud=None,
+    hitboxes=None,
+    chunk_borders=None,
+    fov=None,
+    distance=None,
+    camera=None,
+    account=None,
+    game="main",
+):
+    """Show or hide the HUD and hand, and set the field of view, the render distance and the camera (see CAMERAS).
+
+    `hitboxes` are the boxes of entities, also of interactions, with a line to where each looks. Entities that are
+    invisible have none. `chunk_borders` are the lines around chunks and sections. Both are what the game's F3+B and
+    F3+G show, in all pictures of this account only.
+    """
+    fields = {
+        "hud": hud,
+        "hitboxes": hitboxes,
+        "chunk_borders": chunk_borders,
+        "fov": fov,
+        "distance": distance,
+        "camera": camera,
+    }
     return request("view", game=game, account=account, **fields)
 
 
@@ -54,6 +76,8 @@ def wait_drawn(*, timeout=60, account=None, game="main"):
 def commands(add):
     command = add("view", view, "HUD, field of view, render distance and camera")
     command.add_argument("--hud", action=argparse.BooleanOptionalAction)
+    command.add_argument("--hitboxes", action=argparse.BooleanOptionalAction, help="boxes of entities")
+    command.add_argument("--chunk-borders", action=argparse.BooleanOptionalAction)
     command.add_argument("--fov", type=int)
     command.add_argument("--distance", type=int)
     command.add_argument("--camera", choices=CAMERAS)

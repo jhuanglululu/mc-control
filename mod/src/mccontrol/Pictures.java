@@ -198,6 +198,10 @@ final class Pictures {
             options.setCameraType(CameraType.valueOf(arguments.get("camera").getAsString()));
         if (arguments.has("hud") && arguments.get("hud").getAsBoolean() == mc.gui.hud.isHidden())
             mc.gui.hud.toggle();
+        if (arguments.has("hitboxes"))
+            session.seat.hitboxes = arguments.get("hitboxes").getAsBoolean();
+        if (arguments.has("chunk_borders"))
+            session.seat.chunkBorders = arguments.get("chunk_borders").getAsBoolean();
         session.act();
         return null;
     }

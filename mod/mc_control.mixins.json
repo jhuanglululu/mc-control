@@ -12,6 +12,7 @@
     "CreativeScreenAccess",
     "CreativeTabAccess",
     "CreativeTabsAccess",
+    "DebugScreenEntryListMixin",
     "DownloadedPackSourceAccess",
     "DownloadedPackSourceMixin",
     "FabricNetworkingMixin",
