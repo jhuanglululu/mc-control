@@ -61,6 +61,12 @@ final class Waiting {
                     }
                 );
             }
+            case "hud" -> until(
+                session,
+                seconds,
+                "The HUD didn't show \"" + text + "\" (see `mcc hud`)",
+                () -> Overlays.find(session, text)
+            );
             case "ticks" -> {
                 int ticks = arguments.get("ticks").getAsInt();
                 Problem.unless(ticks >= 1, "Wait for 1 tick or more.");
@@ -81,7 +87,7 @@ final class Waiting {
                 }
             });
             default -> throw new Problem(
-                "Wait for chat TEXT, screen TITLE, no-screen, near X Y Z, ticks N or drawn."
+                "Wait for chat TEXT, screen TITLE, no-screen, near X Y Z, hud TEXT, ticks N or drawn."
             );
         };
     }

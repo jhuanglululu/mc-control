@@ -62,6 +62,7 @@ final class Moving {
         keys.put("swap", options.keySwapOffhand);
         keys.put("inventory", options.keyInventory);
         keys.put("drop", options.keyDrop);
+        keys.put("players", options.keyPlayerList);
         return keys;
     }
 

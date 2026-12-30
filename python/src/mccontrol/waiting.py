@@ -3,7 +3,7 @@
 from .link import GameError, request
 from .options import between, coordinate
 
-KINDS = ("chat", "screen", "no-screen", "near", "ticks", "drawn")
+KINDS = ("chat", "screen", "no-screen", "near", "hud", "ticks", "drawn")
 
 
 def wait(what, *value, within=2, new=False, timeout=10, account=None, game="main"):
@@ -15,15 +15,18 @@ def wait(what, *value, within=2, new=False, timeout=10, account=None, game="main
     only what comes from now on counts.
     screen TITLE: an open screen that has this title, or any without one. no-screen: none is open.
     near X Y Z: the player is `within` this many blocks of a place.
+    hud TEXT: this text is in the sidebar, the boss bars or the player list with its header and footer, a line of it
+    with its number after a space. What is there already counts.
     ticks N. drawn: the chunks in view are there (pictures wait for that themselves).
     """
-    needs = {"chat": (1,), "screen": (0, 1), "near": (3,), "ticks": (1,)}.get(what, (0,))
+    needs = {"chat": (1,), "screen": (0, 1), "near": (3,), "hud": (1,), "ticks": (1,)}.get(what, (0,))
     if what not in KINDS or len(value) not in needs:
         raise GameError(
-            "Wait for chat TEXT, screen TITLE, no-screen, near X Y Z, ticks N or drawn. Quote a text with spaces."
+            "Wait for chat TEXT, screen TITLE, no-screen, near X Y Z, hud TEXT, ticks N or drawn. "
+            "Quote a text with spaces."
         )
     fields = {}
-    if what in ("chat", "screen"):
+    if what in ("chat", "screen", "hud"):
         fields["text"] = value[0] if value else None
     elif what == "near":
         fields["at"] = [_number(coordinate, text) for text in value]

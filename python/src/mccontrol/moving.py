@@ -3,7 +3,7 @@
 from .link import request
 from .options import between, coordinate
 
-INPUTS = "forward back left right jump sneak sprint attack use pick swap inventory drop".split()
+INPUTS = "forward back left right jump sneak sprint attack use pick swap inventory drop players".split()
 
 
 def look(yaw, pitch, *, account=None, game="main"):
@@ -12,7 +12,10 @@ def look(yaw, pitch, *, account=None, game="main"):
 
 
 def move(*keys, ticks=1, account=None, game="main"):
-    """Hold several inputs together for this many ticks."""
+    """Hold several inputs together for this many ticks.
+
+    `players` is Tab, which shows the player list in pictures as long as it is held.
+    """
     return request("move", game=game, account=account, keys=keys, ticks=ticks)
 
 

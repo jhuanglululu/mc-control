@@ -3,6 +3,8 @@
   "package": "mccontrol.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "BossBarAccess",
+    "BossBarsAccess",
     "CameraMixin",
     "ChatComponentMixin",
     "ClientPacketListenerMixin",
@@ -29,6 +31,7 @@
     "OptionsAccess",
     "OptionsMixin",
     "ParticleEngineAccess",
+    "PlayerListAccess",
     "QueuedPacketMixin",
     "RegistryDataCollectorMixin",
     "RenderSectionManagerMixin",
