@@ -22,11 +22,13 @@ final class Pictures {
                 file.isAbsolute() && Files.isDirectory(file.getParent()),
                 "There is no folder " + file.getParent() + "."
             );
+            Labels.load(session.mc);
             return drawing.add(new Picture(
                 session,
                 drawing,
                 arguments.get("wait").getAsInt(),
-                file
+                file,
+                arguments.get("info").getAsBoolean()
             ));
         });
         operations.add("record", (session, arguments) -> {
@@ -76,20 +78,23 @@ final class Pictures {
     private static final class Picture extends Drawing.Job {
         private final Drawing drawing;
         private final Path file;
+        private final boolean withInfo;
         private final long begun = System.nanoTime();
 
-        Picture(Session session, Drawing drawing, int seconds, Path file) {
+        Picture(Session session, Drawing drawing, int seconds, Path file, boolean withInfo) {
             super(session, seconds);
             this.drawing = drawing;
             this.file = file;
+            this.withInfo = withInfo;
         }
 
         @Override
         boolean drawn() {
+            var info = withInfo ? Info.of(session, drawing) : null;
             Screenshot.takeScreenshot(
                 session.mc.gameRenderer.mainRenderTarget(),
-                image -> Thread.startVirtualThread(() -> {
-                    try (image) {
+                frame -> Thread.startVirtualThread(() -> {
+                    try (var image = info == null ? frame : info.over(frame)) {
                         write(image, file);
                         var result = new LinkedHashMap<String, Object>();
                         result.put("path", file.toString());
@@ -198,6 +203,10 @@ final class Pictures {
             options.setCameraType(CameraType.valueOf(arguments.get("camera").getAsString()));
         if (arguments.has("hud") && arguments.get("hud").getAsBoolean() == mc.gui.hud.isHidden())
             mc.gui.hud.toggle();
+        if (arguments.has("hitboxes"))
+            session.seat.hitboxes = arguments.get("hitboxes").getAsBoolean();
+        if (arguments.has("chunk_borders"))
+            session.seat.chunkBorders = arguments.get("chunk_borders").getAsBoolean();
         session.act();
         return null;
     }

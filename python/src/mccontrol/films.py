@@ -32,9 +32,10 @@ def around(path, *, size=432, now=False, timeout=60, account=None, game="main"):
     """Write one PNG of all six directions: front, right, back above left, up, down, 90 degrees each.
 
     Each face is labeled with its direction, compass and yaw/pitch, so `look` turns the player to it. The player
-    keeps its head still for this, also for the server, and there is no HUD, hand or menu in it. It is for finding
-    out what is where: at 432 pixels, a face shows a third of a screenshot's details, and all six cost some 1550
-    tokens, a screenshot 1200. `size` is the pixels of a face, up to the height of the window (720 without --fine).
+    keeps its head still for this, also for the server, and there is no HUD, hand or menu in it. A line over the
+    whole says account, tick, time and position. It is for finding out what is where: at 432 pixels, a face shows a
+    third of a screenshot's details, and all six cost some 1550 tokens, a screenshot 1300. `size` is the pixels of a
+    face, up to the height of the window (720 without --fine).
     """
     result = request(
         "around",
@@ -63,12 +64,13 @@ def _span(ticks, during):
     return {"steps": steps}, None
 
 
-def film(path, *, ticks=None, during=None, now=False, timeout=60, account=None, game="main"):
+def film(path, *, ticks=None, during=None, info=False, now=False, timeout=60, account=None, game="main"):
     """Write an MP4 of what the player sees, one frame for each tick, once the chunks in view are there.
 
     With `ticks` it lasts that long, and the account can do other things meanwhile, from another shell or thread.
     `during` is a script as for `run`: the film begins right before its first step and ends with its last one. End
     the script with `wait ticks 20` to see what comes of it. For looking at it yourself, `sheet` is better.
+    `info` puts the two lines of `screenshot` over each frame.
 
     A game draws one account at a time, so pictures of the others wait until the film is over.
     """
@@ -79,8 +81,10 @@ def film(path, *, ticks=None, during=None, now=False, timeout=60, account=None, 
             "`mcc sheet`, which needs none."
         )
     fields, seconds = _span(ticks, during)
+    fields["info"] = info
     target = _target(path)
-    width, height = request("state", game=game, account=account)["pixels"]
+    size = request("film_size", game=game, account=account, info=info)
+    width, height = size["width"], size["height"]
     with tempfile.TemporaryDirectory() as folder:
         pipe, part = Path(folder) / "frames", target.with_name(target.name + ".part")
         try:
@@ -160,6 +164,7 @@ def sheet(
     every=10,
     columns=4,
     width=1344,
+    info=False,
     now=False,
     timeout=60,
     account=None,
@@ -168,7 +173,7 @@ def sheet(
     """Write one PNG with a small picture of every so many ticks, each with its tick, and one of the last.
 
     `ticks` and `during` are as for `film`. `width` is the pixels of the whole sheet. After 48 pictures it leaves
-    out every other one and doubles `every`.
+    out every other one and doubles `every`. `info` adds the position to each.
     """
     fields, seconds = _span(ticks, during)
     target = _target(path)
@@ -181,6 +186,7 @@ def sheet(
         every=every,
         columns=columns,
         width=width,
+        info=info,
         wait=0 if now else timeout,
         seconds=MOST_SECONDS - timeout,
         **fields,
@@ -203,9 +209,11 @@ def commands(add):
     command = add("film", _during(film), "write an MP4 of some ticks or of a script", step=False)
     command.description = film.__doc__
     _length(command)
+    command.add_argument("--info", action="store_true", help="two lines over each frame, as in a screenshot")
     command = add("sheet", _during(sheet), "write one PNG with a picture of every few ticks", step=False)
     command.description = sheet.__doc__
     _length(command)
+    command.add_argument("--info", action="store_true", help="the position under each tick")
     command.add_argument("--every", type=between(1, 1000), default=10, metavar="K", help="ticks (10)")
     command.add_argument("--columns", type=between(1, 20), default=4, metavar="C")
     command.add_argument("--width", type=between(100, 8000), default=1344, help="of the whole sheet (1344)")
