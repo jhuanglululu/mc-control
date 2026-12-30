@@ -29,7 +29,8 @@ public final class Control implements ClientModInitializer {
             Screens.addTo(operations);
             State.addTo(operations, frames);
             Acting.addTo(operations);
-            Messages.addTo(operations, frames);
+            Messages.addTo(operations);
+            Played.addTo(operations);
             Surroundings.addTo(operations);
             Slots.addTo(operations);
             Waiting.addTo(operations, frames);
@@ -49,11 +50,16 @@ public final class Control implements ClientModInitializer {
         });
     }
 
+    /** The account that is there, or null, also in a game that mcc didn't start. */
+    static Session current() {
+        return accounts == null ? null : Accounts.current();
+    }
+
     /** The account that is there is told something: "chat", "title", "subtitle" or "actionbar". */
     public static void heard(String kind, Component text) {
-        var session = accounts == null ? null : Accounts.current();
+        var session = current();
         if (session != null && text != null)
-            session.messages.hear(kind, text.getString());
+            Messages.hear(session, kind, text.getString());
     }
 
     /** A round of the game's loop, which is a turn for each account. */

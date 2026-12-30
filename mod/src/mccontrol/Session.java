@@ -35,7 +35,9 @@ final class Session {
     CompletableFuture<Object> joining;
 
     final Doing.All doings = new Doing.All();
-    final Messages messages = new Messages();
+    final Log messages = new Log();
+    final Log sounds = new Log();
+    final Log particles = new Log();
 
     /** Whether its server has ended the connection, and its screen says why. */
     boolean cut;
@@ -138,6 +140,7 @@ final class Session {
     /** An action begins. What the server says from now on may be its answer. */
     void begin() {
         messages.mark();
+        sounds.mark();
         act();
     }
 

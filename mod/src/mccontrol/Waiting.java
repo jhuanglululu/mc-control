@@ -31,6 +31,20 @@ final class Waiting {
                     () -> session.messages.find(text, after)
                 );
             }
+            case "sound" -> {
+                long after = arguments.get("new").getAsBoolean()
+                    ? session.sounds.sinceNow()
+                    : session.sounds.sinceAction();
+                // Ids of the game's own are kept without it.
+                String id = text.startsWith("minecraft:") ? text.substring(10) : text;
+                yield until(
+                    session,
+                    seconds,
+                    "No sound with \"" + id + "\" in its id came",
+                    () -> session.sounds.find(id, after),
+                    session.sounds
+                );
+            }
             case "screen" -> until(session, seconds, "No screen \"" + text + "\" opened", () -> {
                 var screen = session.mc.gui.screen();
                 if (screen == null)
@@ -81,17 +95,27 @@ final class Waiting {
                 }
             });
             default -> throw new Problem(
-                "Wait for chat TEXT, screen TITLE, no-screen, near X Y Z, ticks N or drawn."
+                "Wait for chat TEXT, sound ID, screen TITLE, no-screen, near X Y Z, ticks N or drawn."
             );
         };
     }
 
-    /** `answer` gives null as long as it isn't so. */
     private static Object until(
         Session session,
         int seconds,
         String failure,
         Supplier<Map<String, Object>> answer
+    ) {
+        return until(session, seconds, failure, answer, session.messages);
+    }
+
+    /** `answer` gives null as long as it isn't so. The failure tells what `heard` has. */
+    private static Object until(
+        Session session,
+        int seconds,
+        String failure,
+        Supplier<Map<String, Object>> answer,
+        Log heard
     ) {
         var now = answer.get();
         if (now != null)
@@ -115,7 +139,7 @@ final class Waiting {
                                 : " within " + seconds + " s. ")
                             + session.situation()
                             + " Heard since the last action: "
-                            + session.messages.recent()
+                            + heard.recent()
                             + "."
                     );
             }

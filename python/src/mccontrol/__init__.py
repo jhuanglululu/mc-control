@@ -9,7 +9,7 @@ from .moving import command, look, move, slot, stop
 from .pictures import record, screenshot, view, wait_drawn
 from .screens import click, escape
 from .scripts import run
-from .sensing import chat, click_slot, entities, inventory, target
+from .sensing import chat, click_slot, entities, inventory, particles, sounds, target
 from .waiting import wait
 
 __all__ = [
@@ -30,12 +30,14 @@ __all__ = [
     "look",
     "look_at",
     "move",
+    "particles",
     "quit",
     "record",
     "run",
     "screenshot",
     "sheet",
     "slot",
+    "sounds",
     "start",
     "state",
     "stop",
