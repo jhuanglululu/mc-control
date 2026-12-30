@@ -39,6 +39,9 @@ final class Session {
     final Log sounds = new Log();
     final Log particles = new Log();
 
+    /** Milliseconds on top of each round trip to the server. The threads of connections read it. */
+    volatile int lag;
+
     /** Whether its server has ended the connection, and its screen says why. */
     boolean cut;
 
@@ -230,6 +233,16 @@ final class Session {
 
     // What a picture waits for
 
+    void setLag(int millis) {
+        // What is on its way still takes the time that it had before.
+        acted = Math.max(acted, tick + lagTicks());
+        lag = millis;
+    }
+
+    private int lagTicks() {
+        return Math.ceilDiv(lag, 50);
+    }
+
     /** The server may answer what was just done, so a picture waits a moment for that. */
     void act() {
         acted = tick;
@@ -242,9 +255,14 @@ final class Session {
 
     /** Whether the server has sent what there is to see, as far as one can tell. */
     boolean hasArrived() {
-        if (mc.gui.screen() instanceof LevelLoadingScreen || tick - acted < ANSWER_TICKS)
+        if (
+            mc.gui.screen() instanceof LevelLoadingScreen
+            || tick - acted < ANSWER_TICKS + lagTicks()
+        )
             return false;
-        return mc.level == null || tick - chunkCame >= QUIET_TICKS || missingChunks() == 0;
+        return mc.level == null
+            || tick - chunkCame >= QUIET_TICKS + lagTicks()
+            || missingChunks() == 0;
     }
 
     /** How many chunks within the view distance aren't here. Some servers never send all. */

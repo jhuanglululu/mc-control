@@ -1,6 +1,6 @@
 """Play and look through a Minecraft client of its own. The functions have the names of the `mcc` commands."""
 
-from .accounts import join, leave, state, wait_for
+from .accounts import join, lag, leave, state, wait_for
 from .acting import attack, look_at, use, walk_to
 from .films import around, film, sheet
 from .game import list, quit, start
@@ -25,6 +25,7 @@ __all__ = [
     "film",
     "inventory",
     "join",
+    "lag",
     "leave",
     "list",
     "look",
