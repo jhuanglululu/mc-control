@@ -32,21 +32,21 @@ The build downloads the other mods. For coding agents, copy `skill/mc-control` t
 
 `mcc --help` lists the commands and `mcc COMMAND --help` explains one. In Python they are functions of the same names: `import mccontrol as mcc; mcc.walk_to(1.5, 0.5, sprint=True)`.
 
-**Act.** `walk-to` walks straight to a place. `look-at`, `use` and `attack` aim at a point and click. `move` holds any inputs, `click-slot` and `click` use menus.
+**Act.** `walk-to` walks straight to a place. `look-at`, `use` and `attack` aim at a point and click. `move` holds any inputs, `click-slot` and `click` use menus. `say` writes to the chat, `type` and `key` into signs, anvils, books and dialogs.
 
-**Read.** `state`, `chat`, `target`, `entities` and `inventory` answer in JSON, with the texts and items of displays and the lore of items.
+**Read.** `state`, `chat`, `target`, `entities` and `inventory` answer in JSON, with the texts and items of displays and the lore of items. `hud` has the sidebar, boss bars and player list, `sounds` and `particles` what the server played, `block` a block with its light or sign, and `complete` the server's suggestions for a command.
 
-**Wait.** `mcc wait chat "you won"`, `wait screen Shop`, `wait near 0 64 0` end in the tick in which it is so.
+**Wait.** `mcc wait chat "you won"`, `wait screen Shop`, `wait near 0 64 0`, `wait hud "Time left: 10"` and `wait sound note_block.bell` end in the tick in which it is so.
 
 **Do it in one go.** `mcc run steps.txt` does one command per line, back to back in the game's ticks.
 
-**See.** `screenshot` waits until the world is drawn. `around` puts all six directions into one picture, without turning the player's head. `sheet` shows what happens over some ticks as small pictures on one, `film` as an MP4:
+**See.** `screenshot` waits until the world is drawn, and writes position, time and target over the picture. `view --hitboxes --chunk-borders` adds the lines of F3+B and F3+G. `around` puts all six directions into one picture, without turning the player's head. `sheet` shows what happens over some ticks as small pictures on one, `film` as an MP4:
 
 ```sh
 mcc sheet door.png --every 5 --during steps.txt
 ```
 
-**Together.** One game holds several accounts at once: `mcc join 25565 --as Bob`, and then `--as` with each command. They play at the same time and see each other.
+**Together.** One game holds several accounts at once: `mcc join 25565 --as Bob`, and then `--as` with each command. They play at the same time and see each other. `mcc lag 200 --as Bob` makes the server feel far away for one of them.
 
 ## How it works
 

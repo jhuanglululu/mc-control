@@ -1,6 +1,6 @@
 ---
 name: mc-control
-description: Minecraft only. Play and look through a real Minecraft 26.4.1 client from the shell or Python with the `mcc` command. Use this skill whenever a Minecraft server on this computer has to be tried as a player - join it, walk, click blocks, entities and menus, read chat, titles, inventories and entities, and take screenshots, contact sheets or films; to check with two or more players at once; or to see how a build, model, resource pack or HUD looks in Minecraft itself. In a Minecraft project, use it even when the user only says "try it in the game", "join and see if it works" or "show me what the player sees". Not for other games; Playdate games are run with `cargo pd` (pdrust skill).
+description: Minecraft only. Play and look through a real Minecraft 26.4.1 client from the shell or Python with the `mcc` command. Use this skill whenever a Minecraft server on this computer has to be tried as a player - join it, walk, click blocks, entities and menus, read chat, titles, scoreboards, sounds, inventories and entities, type into signs, anvils and dialogs, and take screenshots, contact sheets or films; to check with two or more players at once; or to see how a build, model, resource pack or HUD looks in Minecraft itself. In a Minecraft project, use it even when the user only says "try it in the game", "join and see if it works" or "show me what the player sees". Not for other games; Playdate games are run with `cargo pd` (pdrust skill).
 ---
 
 # mc-control
@@ -28,9 +28,23 @@ mcc quit                               # always, when you are done
 
 - The server has to run already and accept offline players. Start it yourself if the project says how.
 - Run `mcc list` first: a game may be running, and it may be another agent's. Take a name of your own then: `mcc start --game shop-test`, and `--game shop-test` with every command.
-- Read first, look second: `state`, `chat`, `target`, `entities` and `inventory` are exact and cost few tokens. Take a picture to judge how something looks.
+- Read first, look second: the commands under "Read" are exact and cost few tokens. Take a picture to judge how something looks.
 - Errors say what to do next. Read them before you try something else.
 - Texts of the game itself are in Traditional Chinese (`麵包`). Go by the `item` id, such as `bread`.
+
+## Read
+
+| Command | Tells |
+| --- | --- |
+| `state` | position, health, food, effects, gamemode, velocity, item in hand, the open screen with its widgets and text fields |
+| `chat --since 10s` | chat, titles, subtitles, action bar |
+| `hud` | sidebar, boss bars, player list with header, footer and pings, experience |
+| `sounds`, `particles` | what the server played or showed, with place, volume, pitch, count. Not what the game makes up itself, such as steps or breaking blocks |
+| `target` | the block or entity under the crosshair, and whether the hand reaches it |
+| `entities --within 16` | entities with text, item, box size, equipment, glowing, invisible, team, riders |
+| `block X Y Z` | the block with its state, light, and the text of a sign |
+| `inventory` | the slots of the open container or the player |
+| `complete "/give @s "` | the server's suggestions for a command. A command that the player has no right to is `wrong` there, which tests permissions |
 
 ## Act
 
@@ -38,6 +52,11 @@ mcc quit                               # always, when you are done
 - Aim at the middle of what you mean, not at a corner: the block at `3 64 -2` is hit at `--at 3.5 64.5 -1.5`. Eyes are 1.62 above the feet, and `use` and `attack` have the reach of a player. The answer says what was under the crosshair: check it.
 - `walk-to X Z` goes straight and climbs single blocks. It finds no path and doesn't look out for lava or holes; lead it around things with several `walk-to`. A command that teleports is quicker, if the server has one.
 - `attack --at X Y Z --ticks 60` digs, `use --ticks 25` draws a bow and shoots.
+- `say TEXT` writes to the chat, `command "/spawn"` sends a command.
+- `type TEXT --clear` writes into the text field of the open screen: anvil, sign, book, dialog, creative search. `\n` is Enter, which goes to the next line of a sign. `refused` in the answer is what didn't fit. With several fields, `click LABEL` one first.
+- `key tab` presses a key on the open screen: enter, tab, backspace, delete, arrows, home, end.
+- `lag 200` makes the server feel 200 ms away for this player, to try how a game plays with a high ping. `lag 0` ends it.
+- A server can still be busy with one action when the next comes. If a command checks what a click or a book has done, put `wait ticks 5` between them. Wait for the answer of a command before you `leave`, or it may be lost.
 
 ## Wait instead of sleeping
 
@@ -47,6 +66,8 @@ mcc quit                               # always, when you are done
 mcc wait chat "round begins" --timeout 30    # chat, titles and action bar; counts since your last action
 mcc wait screen Shop                         # part of the title; any screen without one
 mcc wait no-screen
+mcc wait hud "Time left: 10"                 # sidebar, boss bars, player list; what is there already counts
+mcc wait sound note_block.bell               # part of the id; counts since your last action
 mcc wait near 27.5 67 10.5                   # after a teleport
 mcc wait ticks 20
 ```
@@ -73,11 +94,15 @@ The whole script is checked before it begins. A step that fails ends it, says wh
 
 | Command | For | Tokens |
 | --- | --- | --- |
-| `screenshot OUT.png` | what the player sees now, with HUD and menus | about 1200 |
+| `screenshot OUT.png` | what the player sees now, with HUD and menus | about 1300 |
 | `around OUT.png` | where things are: six labeled faces in one picture, without turning the head | about 1550 |
 | `sheet OUT.png --during steps.txt --every 5` | how something happens: small pictures with their ticks | grows with the time; it is in the answer |
 | `film OUT.mp4 --during steps.txt` | showing it to the user; needs ffmpeg | you can't look at it |
 
+- Two lines over a screenshot tell account, tick, time, position, direction, and what is under the crosshair, of the very moment of the picture. `--no-info` leaves them out; `film` and `sheet` have them with `--info`.
+- They make the picture 40 pixels higher (80 with `--fine`). For `click X Y`, take those off y first, and divide by the pixels of a GUI unit (`pixels` / `gui` in `state`, 2 as a rule). `state` gives widgets in GUI units already.
+- `view --hitboxes --chunk-borders` draws what F3+B and F3+G do, for this account, until `--no-hitboxes --no-chunk-borders`. Good for finding out whether an interaction entity lies where its display is. Invisible entities have no box.
+- The player list: `mcc move players --ticks 40 & mcc screenshot tab.png; wait`. It covers the first boss bars, as in the real game.
 - Pictures wait by themselves until the world around has arrived and is drawn. Don't wait before them.
 - End a `--during` script with `wait ticks 20`, or the picture ends with the last step.
 - `sheet` and `film` with `--ticks 100` run beside other commands, so start them in the background and act meanwhile.
@@ -105,6 +130,5 @@ mcc entities --as Alice --kind player                                 # she sees
 
 - Join servers on other computers, or servers that check accounts (online mode).
 - Play another version than 26.4.1, or start the server.
-- Type into chat or a text field. `mcc command "/say hi"` sends commands.
-- Hear sounds.
+- Tell how a sound sounds, or whether the resource pack has it. `sounds` tells what the server asked for.
 - Click slots in the creative inventory by number. Use `mcc click X Y`, or a command that gives the item.
