@@ -92,16 +92,23 @@ final class Labels {
 
     /** What fits into so many pixels of the letters. */
     private static String fit(Line line, int room) {
-        String text = ascii(line.text), end = ascii(line.end);
+        String text = ascii(start(line.text, room)), end = ascii(start(line.end, room));
         if (width(text + end) <= room)
             return text + end;
         if (width("..." + end) > room) {
             text += end;
             end = "";
         }
-        while (!text.isEmpty() && width(text + "..." + end) > room)
-            text = text.substring(0, text.length() - 1);
-        return text + "..." + end;
+        int left = room - width("..." + end), length = 0;
+        while (length < text.length() && (left -= width(text.charAt(length))) >= 0)
+            length++;
+        return text.substring(0, length) + "..." + end;
+    }
+
+    /** Enough of a text to see that it doesn't fit, as each letter takes a pixel or more. Servers send long names. */
+    private static String start(String text, int room) {
+        // Some letters are two characters long.
+        return text.substring(0, Math.min(text.length(), 2 * (room + 1)));
     }
 
     private static int width(String text) {
