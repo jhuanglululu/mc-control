@@ -9,13 +9,14 @@ from .moving import command, look, move, slot, stop
 from .pictures import record, screenshot, view, wait_drawn
 from .screens import click, escape
 from .scripts import run
-from .sensing import chat, click_slot, entities, inventory, target
+from .sensing import block, chat, click_slot, entities, inventory, target
 from .waiting import wait
 
 __all__ = [
     "GameError",
     "around",
     "attack",
+    "block",
     "chat",
     "click",
     "click_slot",

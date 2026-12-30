@@ -24,6 +24,11 @@ def coordinate(text):
     return value
 
 
+def block_position(text):
+    """The number of a block, also from a coordinate inside it: 3.5 is in block 3, and -1.5 in block -2."""
+    return math.floor(coordinate(text))
+
+
 def span(text):
     """Seconds, from "10s", "2m" or "10"."""
     match = re.fullmatch(r"(\d+(?:\.\d+)?)(s|m|)", text)
