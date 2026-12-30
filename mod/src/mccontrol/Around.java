@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.util.Mth;
@@ -60,7 +61,7 @@ public final class Around {
                                 + " pixels, the height of the window. More takes a game started with --fine."
                         );
                     Labels.load(session.mc);
-                    var cube = new Cube(file, size);
+                    var cube = new Cube(drawing, file, size);
                     float yaw = Mth.wrapDegrees(session.mc.player.getYRot());
                     int seconds = arguments.get("wait").getAsInt();
                     // As NE, since the whole word doesn't fit.
@@ -118,12 +119,15 @@ public final class Around {
         final CompletableFuture<Object> reply = new CompletableFuture<>();
         final ArrayList<Face> faces = new ArrayList<>();
         private final long begun = System.nanoTime();
+        private final Drawing drawing;
         private final Path file;
         private final int size;
         private final NativeImage picture;
+        private Labels.Line line;
         private int taken;
 
-        Cube(Path file, int size) {
+        Cube(Drawing drawing, Path file, int size) {
+            this.drawing = drawing;
             this.file = file;
             this.size = size;
             picture = new NativeImage(3 * size, 2 * (size + Labels.HEIGHT), true);
@@ -134,7 +138,15 @@ public final class Around {
         }
 
         void add(Session session, int seconds, float yaw, float pitch, int place, String label) {
-            var face = new Face(session, seconds, yaw, pitch, image -> put(image, place, label));
+            var face = new Face(
+                session,
+                seconds,
+                yaw,
+                pitch,
+                // All six are of about the same moment, and the first stands for them.
+                () -> line = line == null ? Info.player(session, drawing) : line,
+                image -> put(image, place, label)
+            );
             face.reply.whenComplete((_, error) -> {
                 if (error != null)
                     reply.completeExceptionally(error);
@@ -157,11 +169,11 @@ public final class Around {
                 image.resizeSubRectTo((image.getWidth() - edge) / 2, 0, edge, edge, face);
                 face.copyRect(picture, 0, 0, left, top + Labels.HEIGHT, size, size, false, false);
             }
-            Labels.write(picture, left, top, size, label);
+            Labels.write(picture, left, top, size, new Labels.Line(label));
             if (++taken < 6)
                 return;
             Thread.startVirtualThread(() -> {
-                try (picture) {
+                try (var picture = Labels.over(this.picture, line)) {
                     Pictures.write(picture, file);
                     var result = new LinkedHashMap<String, Object>();
                     result.put("path", file.toString());
@@ -178,7 +190,9 @@ public final class Around {
 
     private static final class Face extends Drawing.Job {
         private final float yaw, pitch;
+        private final Runnable note;
         private final java.util.function.Consumer<NativeImage> taker;
+        private CameraType usual;
         private boolean ready, taken;
 
         Face(
@@ -186,11 +200,13 @@ public final class Around {
             int seconds,
             float yaw,
             float pitch,
+            Runnable note,
             java.util.function.Consumer<NativeImage> taker
         ) {
             super(session, seconds);
             this.yaw = yaw;
             this.pitch = pitch;
+            this.note = note;
             this.taker = taker;
         }
 
@@ -208,6 +224,9 @@ public final class Around {
         @Override
         void before() {
             now = this;
+            // In any other view, --hitboxes shows the player's own box, which would be around this camera.
+            usual = session.mc.options.getCameraType();
+            session.mc.options.setCameraType(CameraType.FIRST_PERSON);
             var renderer = session.mc.gameRenderer;
             // 90 degrees, and no hand.
             renderer.mainCamera().enablePanoramicMode();
@@ -217,6 +236,7 @@ public final class Around {
         @Override
         void after() {
             now = null;
+            session.mc.options.setCameraType(usual);
             var renderer = session.mc.gameRenderer;
             renderer.mainCamera().disablePanoramicMode();
             renderer.setRenderBlockOutline(true);
@@ -226,6 +246,7 @@ public final class Around {
             if (!ready || taken)
                 return;
             taken = true;
+            note.run();
             Screenshot.takeScreenshot(session.mc.gameRenderer.mainRenderTarget(), taker);
         }
 

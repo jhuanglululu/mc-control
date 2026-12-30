@@ -20,7 +20,9 @@ abstract class Filming extends Drawing.Job {
     /** On one sheet. When there are more, it keeps every other one, so that a long script still fits. */
     private static final int MOST_PICTURES = 48;
 
-    private final Drawing drawing;
+    final Drawing drawing;
+    /** Whether the pictures say where the account is. */
+    final boolean withInfo;
     private final int length;
     private final Script script;
     private long firstTick;
@@ -33,9 +35,16 @@ abstract class Filming extends Drawing.Job {
     private String ended;
 
     static void addTo(Operations operations, Drawing drawing) {
+        // Whoever makes a film of the frames has to know their size before the first one.
+        operations.add("film_size", (session, arguments) -> {
+            var target = session.mc.gameRenderer.mainRenderTarget();
+            int more = arguments.get("info").getAsBoolean() ? Info.height(target.width) : 0;
+            return Map.of("width", target.width, "height", target.height + more);
+        });
         operations.add("film", (session, arguments) -> {
             var pipe = Path.of(arguments.get("pipe").getAsString());
             Problem.unless(Files.exists(pipe), "There is no " + pipe + ".");
+            Labels.load(session.mc);
             return drawing.add(new Film(session, drawing, operations, arguments, pipe));
         });
         operations.add("sheet", (session, arguments) -> {
@@ -47,6 +56,7 @@ abstract class Filming extends Drawing.Job {
     private Filming(Session session, Drawing drawing, Operations operations, JsonObject arguments) {
         super(session, arguments.get("wait").getAsInt());
         this.drawing = drawing;
+        withInfo = arguments.get("info").getAsBoolean();
         script = arguments.has("steps") ? new Script(session, operations, arguments) : null;
         length = script == null ? arguments.get("ticks").getAsInt() : 0;
         Problem.unless(script != null || length >= 1, "Give at least 1 tick.");
@@ -167,9 +177,10 @@ abstract class Filming extends Drawing.Job {
 
         @Override
         void take(long last, long tick, boolean end) {
+            var info = withInfo ? Info.of(session, drawing) : null;
             fetch(image -> {
                 try {
-                    writer.execute(() -> write(image, tick - last));
+                    writer.execute(() -> write(image, info, tick - last));
                 } catch (RejectedExecutionException e) {
                     // It has ended in this moment, by an error or by the caller.
                     image.close();
@@ -186,8 +197,8 @@ abstract class Filming extends Drawing.Job {
         }
 
         /** When the game did several ticks at once, the picture stands for all of them, so that the time stays right. */
-        private void write(NativeImage image, long times) {
-            try (image) {
+        private void write(NativeImage frame, Info info, long times) {
+            try (var image = info == null ? frame : info.over(frame)) {
                 Problem.unless(
                     image.getWidth() == width && image.getHeight() == height,
                     "The window changed its size. Film again, and leave the window alone."
@@ -205,7 +216,7 @@ abstract class Filming extends Drawing.Job {
 
     /** Puts every so many ticks a small picture on one large one. */
     private static final class Sheet extends Filming {
-        private record Picture(NativeImage image, long tick) {}
+        private record Picture(NativeImage image, long tick, Labels.Line position) {}
 
         private final ArrayList<Picture> pictures = new ArrayList<>();
         private final Path file;
@@ -238,13 +249,14 @@ abstract class Filming extends Drawing.Job {
             if (tick < next && !end)
                 return;
             next = tick - tick % every + every;
+            var position = withInfo ? Info.position(session) : null;
             fetch(image -> {
                 var small =
                     new NativeImage(cell, cell * image.getHeight() / image.getWidth(), false);
                 try (image) {
                     image.resizeSubRectTo(0, 0, image.getWidth(), image.getHeight(), small);
                 }
-                pictures.add(new Picture(small, tick));
+                pictures.add(new Picture(small, tick, position));
                 if (!end && pictures.size() == MOST_PICTURES)
                     thinOut();
             });
@@ -258,7 +270,8 @@ abstract class Filming extends Drawing.Job {
 
         @Override
         void finish() {
-            int high = pictures.getFirst().image.getHeight() + Labels.HEIGHT;
+            int strip = (withInfo ? 2 : 1) * Labels.HEIGHT;
+            int high = pictures.getFirst().image.getHeight() + strip;
             int rows = Math.ceilDiv(pictures.size(), columns);
             var sheet =
                 new NativeImage(cell * Math.min(columns, pictures.size()), high * rows, true);
@@ -273,14 +286,16 @@ abstract class Filming extends Drawing.Job {
                         0,
                         0,
                         left,
-                        top + Labels.HEIGHT,
+                        top + strip,
                         cell,
                         image.getHeight(),
                         false,
                         false
                     );
                 }
-                Labels.write(sheet, left, top, cell, "tick " + picture.tick);
+                Labels.write(sheet, left, top, cell, new Labels.Line("tick " + picture.tick));
+                if (withInfo)
+                    Labels.write(sheet, left, top + Labels.HEIGHT, cell, picture.position);
             }
             Thread.startVirtualThread(() -> {
                 try (sheet) {
