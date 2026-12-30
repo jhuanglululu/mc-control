@@ -26,6 +26,7 @@
     "LevelExtractorMixin",
     "MinecraftAccess",
     "MinecraftMixin",
+    "MouseHandlerAccess",
     "MouseHandlerMixin",
     "OptionAccess",
     "OptionsAccess",

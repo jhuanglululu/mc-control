@@ -32,6 +32,7 @@ public final class Control implements ClientModInitializer {
             Messages.addTo(operations, frames);
             Surroundings.addTo(operations);
             Overlays.addTo(operations);
+            Talking.addTo(operations);
             Slots.addTo(operations);
             Waiting.addTo(operations, frames);
             Script.addTo(operations);

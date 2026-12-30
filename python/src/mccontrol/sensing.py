@@ -1,7 +1,7 @@
 """What a player hears, sees and has, in words."""
 
 from .link import request
-from .options import between, span
+from .options import between, block_position, span
 
 
 def chat(*, since=None, account=None, game="main"):
@@ -27,11 +27,20 @@ def target(*, account=None, game="main"):
     return request("target", game=game, account=account)
 
 
+def block(x, y, z, *, account=None, game="main"):
+    """The block at a place, its light as in F3 (0 to 15, the sky's by day or night), and the lines of a sign.
+
+    `text` has the front of a sign and `back` its other side, each only if something is written there.
+    """
+    return request("block", game=game, account=account, x=x, y=y, z=z)
+
+
 def entities(*, within=16, kind=None, limit=30, account=None, game="main"):
     """The entities around the player, the nearest first, with their text, item or block.
 
-    `shownAt` is where a display shows its picture if that isn't its position. A click has to hit an entity's box,
-    which stands on its position: for an interaction, `size` is its width and height.
+    `size` is the width and height of the box, which a click has to hit. Where it applies there is also `equipment` by
+    slot, `glowing`, `invisible`, `baby`, `team`, `riding` (an id) and `passengers` (ids).
+    `shownAt` is where a display shows its picture if that isn't its position, on which its box stands.
     """
     return request("entities", game=game, account=account, within=within, kind=kind, limit=limit)
 
@@ -54,6 +63,9 @@ def commands(add):
     command.add_argument("--since", type=span, metavar="TIME", help="such as 10s or 2m")
     add("hud", hud, "the sidebar, boss bars, player list and experience")
     add("target", target, "the block or entity under the crosshair")
+    command = add("block", block, "the block at x y z, its light, and what a sign says")
+    for axis in "xyz":
+        command.add_argument(axis, type=block_position)
     command = add("entities", entities, "the entities around, with their text, item or block")
     command.add_argument("--within", type=float, default=16, metavar="BLOCKS")
     command.add_argument("--kind", help="only these, such as villager or text_display")

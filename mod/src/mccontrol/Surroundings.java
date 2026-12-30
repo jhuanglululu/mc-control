@@ -3,15 +3,20 @@ package mccontrol;
 import com.google.gson.JsonObject;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -19,6 +24,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -40,6 +47,7 @@ final class Surroundings {
             return target(session.mc.player);
         });
         operations.add("entities", Surroundings::entities);
+        operations.add("block", Surroundings::block);
     }
 
     private static void checkWorld(Session session) {
@@ -86,6 +94,57 @@ final class Surroundings {
         result.put("distance", Round.of(hit.getLocation().distanceTo(eyes)));
         result.put("reachable", reachable);
         return result;
+    }
+
+    private static Object block(Session session, JsonObject arguments) {
+        checkWorld(session);
+        var level = session.mc.level;
+        var pos = new BlockPos(
+            arguments.get("x").getAsInt(),
+            arguments.get("y").getAsInt(),
+            arguments.get("z").getAsInt()
+        );
+        Problem.unless(
+            !level.isOutsideBuildHeight(pos),
+            "The world has blocks from y " + level.getMinY() + " to " + level.getMaxY() + "."
+        );
+        Problem.unless(
+            level.getChunkSource().hasChunk(
+                SectionPos.blockToSectionCoord(pos.getX()),
+                SectionPos.blockToSectionCoord(pos.getZ())
+            ),
+            "The server hasn't sent the blocks at "
+                + pos.getX()
+                + " "
+                + pos.getZ()
+                + ". Go closer, or wait with `mcc wait drawn` after a teleport. "
+                + session.situation()
+        );
+        var result = new LinkedHashMap<String, Object>();
+        result.put("block", name(level.getBlockState(pos)));
+        // As F3 has it: the sky's or that of blocks, whichever is more, at any time of the day.
+        result.put("light", level.getRawBrightness(pos, 0));
+        if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
+            lines("text", sign, SignTextSlot.FRONT, result);
+            lines("back", sign, SignTextSlot.BACK, result);
+        }
+        return result;
+    }
+
+    /** The lines of a side, up to the last one with text. */
+    private static void lines(
+        String key,
+        SignBlockEntity sign,
+        SignTextSlot side,
+        Map<String, Object> result
+    ) {
+        var lines =
+            sign.getText(side).getMessages(false).stream().map(Component::getString).toList();
+        int count = lines.size();
+        while (count > 0 && lines.get(count - 1).isEmpty())
+            count--;
+        if (count > 0)
+            result.put(key, lines.subList(0, count));
     }
 
     private static Object entities(Session session, JsonObject arguments) {
@@ -141,15 +200,40 @@ final class Surroundings {
             case LivingEntity living -> result.put("health", Round.of(living.getHealth()));
             case ItemEntity item -> result.put("item", name(item.getItem()));
             case ItemFrame frame -> result.put("item", name(frame.getItem()));
-            // Its box stands on its position, and is what a click has to hit.
-            case Interaction _ -> result.put(
-                "size",
-                java.util.List.of(Round.of(entity.getBbWidth()), Round.of(entity.getBbHeight()))
-            );
             case Display display -> describe(display, result);
             default -> {}
         }
+        describeMore(entity, result);
         return result;
+    }
+
+    /** What only some entities have. */
+    private static void describeMore(Entity entity, Map<String, Object> result) {
+        // What a click has to hit. Not all have the width and height of their kind: frames are flat.
+        var box = entity.getBoundingBox();
+        double width = Math.max(box.getXsize(), box.getZsize());
+        if (width > 0 && box.getYsize() > 0 || entity instanceof Interaction)
+            result.put("size", List.of(Round.of(width), Round.of(box.getYsize())));
+        if (entity instanceof LivingEntity living) {
+            var equipment = new LinkedHashMap<String, Object>();
+            for (var slot : EquipmentSlot.VALUES)
+                if (!living.getItemBySlot(slot).isEmpty())
+                    equipment.put(slot.getSerializedName(), name(living.getItemBySlot(slot)));
+            if (!equipment.isEmpty())
+                result.put("equipment", equipment);
+            if (living.isBaby())
+                result.put("baby", true);
+        }
+        if (entity.isCurrentlyGlowing())
+            result.put("glowing", true);
+        if (entity.isInvisible())
+            result.put("invisible", true);
+        if (entity.getTeam() != null)
+            result.put("team", entity.getTeam().getName());
+        if (entity.getVehicle() != null)
+            result.put("riding", entity.getVehicle().getId());
+        if (!entity.getPassengers().isEmpty())
+            result.put("passengers", entity.getPassengers().stream().map(Entity::getId).toList());
     }
 
     private static void describe(Display display, Map<String, Object> result) {
