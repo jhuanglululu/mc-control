@@ -18,7 +18,11 @@ def leave(*, account=None, game="main"):
 
 
 def state(*, account=None, game="main"):
-    """Where the player is, what it holds, and which screen is open with what to click."""
+    """Where the player is, how it is, what it holds, and which screen is open with what to click.
+
+    `velocity` is how far the last tick moved it, in blocks. `speed` is its attribute for walking, 0.1 as a rule. An
+    effect's `level` is 2 for II. `air` is in ticks, and is there only if some is missing.
+    """
     return request("state", game=game, account=account)
 
 
@@ -40,4 +44,4 @@ def commands(add):
     command.add_argument("--pack", action="store_true", help="accept the server's resource pack")
     command.add_argument("--timeout", type=int, default=60)
     add("leave", leave, "log out", step=False)
-    add("state", state, "position, health, item, open screen and what to click there")
+    add("state", state, "position, health, effects, item, open screen and what to click there")
