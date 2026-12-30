@@ -3,6 +3,8 @@ package mccontrol.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelPipeline;
+import mccontrol.Lag;
 import mccontrol.Seat;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
@@ -22,6 +24,11 @@ abstract class ConnectionMixin {
     private void mccontrol$begin(PacketFlow receiving, CallbackInfo ci) {
         mccontrol$seat = Seat.ownerOrNull();
         Seat.connecting((Connection) (Object) this);
+    }
+
+    @Inject(method = "configurePacketHandler", at = @At("RETURN"))
+    private void mccontrol$delay(ChannelPipeline pipeline, CallbackInfo ci) {
+        Lag.addTo(pipeline, mccontrol$seat);
     }
 
     @WrapMethod(

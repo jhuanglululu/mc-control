@@ -3,6 +3,7 @@
 import time
 
 from .link import GameError, request
+from .options import between
 
 
 def join(port, account, *, pack=False, timeout=60, game="main"):
@@ -26,6 +27,14 @@ def state(*, account=None, game="main"):
     return request("state", game=game, account=account)
 
 
+def lag(ms, *, account=None, game="main"):
+    """Make the server feel far away: each round trip takes this many milliseconds longer, half in each direction.
+
+    It holds for this player until it leaves, also when a server sends it on to another one. 0 ends it.
+    """
+    return request("lag", game=game, account=account, ms=ms)
+
+
 def wait_for(predicate, timeout=45, *, account=None, game="main"):
     """Wait until the predicate accepts a state, and return that state."""
     deadline = time.monotonic() + timeout
@@ -45,3 +54,6 @@ def commands(add):
     command.add_argument("--timeout", type=int, default=60)
     add("leave", leave, "log out", step=False)
     add("state", state, "position, health, effects, item, open screen and what to click there")
+    add("lag", lag, "make the server feel far away").add_argument(
+        "ms", type=between(0, 5000), help="added to each round trip; 0 ends it"
+    )

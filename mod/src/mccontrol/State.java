@@ -23,6 +23,8 @@ final class State {
         var state = new LinkedHashMap<String, Object>();
         state.put("account", session.name);
         state.put("port", session.port);
+        if (session.lag > 0)
+            state.put("lag", session.lag);
         state.put("playing", session.isPlaying());
         state.put("loading", !mc.isGameLoadFinished() || mc.gui.overlay() != null);
         state.put("screen", screen == null ? "" : screen.getClass().getSimpleName());
