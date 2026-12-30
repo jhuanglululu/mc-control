@@ -1,9 +1,11 @@
 ---
 name: mc-control
-description: Play and look through a real Minecraft 26.4.1 client from the shell or Python with the `mcc` command. Use this skill whenever a Minecraft server on this computer has to be tried as a player - join it, walk, click blocks, entities and menus, read chat, titles, inventories and entities, and take screenshots, contact sheets or films; to check with two or more players at once; or to see how a build, model, resource pack or HUD looks in the game itself. Use it even when the user only says "try it in the game", "join and see if it works" or "show me what the player sees".
+description: Minecraft only. Play and look through a real Minecraft 26.4.1 client from the shell or Python with the `mcc` command. Use this skill whenever a Minecraft server on this computer has to be tried as a player - join it, walk, click blocks, entities and menus, read chat, titles, inventories and entities, and take screenshots, contact sheets or films; to check with two or more players at once; or to see how a build, model, resource pack or HUD looks in Minecraft itself. In a Minecraft project, use it even when the user only says "try it in the game", "join and see if it works" or "show me what the player sees". Not for other games; Playdate games are run with `cargo pd` (pdrust skill).
 ---
 
 # mc-control
+
+This skill is for Minecraft only.
 
 `mcc` runs a Minecraft client of its own in the background and plays it for you. It has offline accounts under any name, joins servers on this computer only, and draws only when you ask for a picture.
 

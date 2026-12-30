@@ -17,17 +17,16 @@ mcc quit
 
 It needs:
 
-- macOS, [uv](https://docs.astral.sh/uv/), and JDK 25 in `/Library/Java/JavaVirtualMachines/jdk-25.jdk`
+- macOS, [uv](https://docs.astral.sh/uv/), and JDK 25 where Oracle's installer puts it
 - the [Modrinth app](https://modrinth.com/app), in which an instance of Minecraft 26.4.1 with the Fabric loader of `python/src/mccontrol/files/modrinth.index.json` was started once. mc-control reads the game files that the app has downloaded, and leaves its instances and accounts alone.
 - ffmpeg, only for `mcc film`
 
 ```sh
 python3 mod/build.py                   # the mod, which isn't in git
 uv tool install --editable ./python      # the mcc command
-ln -s "$PWD/skill/mc-control" ~/.claude/skills/mc-control     # for Claude Code
 ```
 
-The build downloads the other mods. Games, their logs and mods are in `~/Library/Application Support/mc-control`.
+The build downloads the other mods. For coding agents, copy `skill/mc-control` to where your agent looks for skills.
 
 ## A short tour
 
